@@ -74,6 +74,11 @@ jobs:
             --env-vars-file "$ENV_FILE"
           rm -f "$ENV_FILE"
 
+      - name: Surface Backend Deploy Warning if Failed
+        if: steps.check_sa.outputs.has_sa == 'true' && steps.deploy_api.outcome == 'failure'
+        run: |
+          echo "::warning::Cloud Run backend deploy failed (check Cloud Run API / IAM roles on service account). Proceeding to deploy Firebase Hosting."
+
       - name: Resolve Backend URL & Verify /api/health
         if: steps.check_sa.outputs.has_sa == 'true' && steps.deploy_api.outcome == 'success'
         id: backend_url
@@ -101,7 +106,7 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Typecheck application
         run: npm run lint
