@@ -1,0 +1,283 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidIsoStr(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
+    function isValidWorkshopProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'workshopName', 'engineerName', 'autoConnectEnabled', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'workshopName', 'engineerName', 'autoConnectEnabled', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && data.workshopName is string && data.workshopName.size() >= 1 && data.workshopName.size() <= 100
+        && data.engineerName is string && data.engineerName.size() >= 1 && data.engineerName.size() <= 100
+        && data.autoConnectEnabled is bool
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBus(data, userId) {
+      return data.keys().hasAll(['ownerId', 'ownerName', 'phone', 'plateNumber', 'modelName', 'modelYear', 'engine', 'fuelType', 'hasDpf', 'currentMileage', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'brand', 'model', 'vehicleKey', 'ownerName', 'phone', 'plateNumber', 'modelName', 'modelYear', 'engine', 'fuelType', 'hasDpf', 'currentMileage', 'vin', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && (!('brand' in data) || data.brand in ['Toyota', 'Kia', 'Hyundai'])
+        && (!('model' in data) || data.model in ['Hiace', 'Hilux', 'Corolla', 'Land Cruiser', 'Cerato', 'Elantra'])
+        && (!('vehicleKey' in data) || data.vehicleKey in ['hiace', 'hilux', 'corolla', 'landcruiser', 'kia', 'hyundai'])
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30
+        && data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 30
+        && data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 80
+        && data.modelYear is int && data.modelYear >= 1995 && data.modelYear <= 2035
+        && data.engine in ['2KD-FTV', '1KD-FTV', '1GD-FTV', '2TR-FE', '1ZR-FE', '2ZR-FE', '1VD-FTV', '1UR-FE', 'GDI']
+        && data.fuelType in ['diesel', 'petrol']
+        && data.hasDpf is bool
+        && data.currentMileage is int && data.currentMileage >= 0 && data.currentMileage <= 5000000
+        && (!('vin' in data) || (data.vin is string && data.vin.size() <= 32))
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInspection(data, userId) {
+      return data.keys().hasAll(['ownerId', 'busId', 'plateNumber', 'adapterType', 'dtcs', 'aiUsed', 'manuallyVerified', 'recordedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'busId', 'plateNumber', 'adapterType', 'dtcs', 'notes', 'aiUsed', 'manuallyVerified', 'recordedAt', 'createdAt'])
+        && data.ownerId == userId
+        && isValidId(data.busId)
+        && data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 30
+        && data.adapterType in ['mock', 'elm327', 'j2534']
+        && data.dtcs is list && data.dtcs.size() <= 30
+        && (data.dtcs.size() == 0 || (data.dtcs[0] is string && data.dtcs[0].size() <= 15))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.aiUsed is bool
+        && data.manuallyVerified is bool
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInjectorLog(data, userId) {
+      return data.keys().hasAll(['ownerId', 'busId', 'plateNumber', 'cylinder', 'newCode', 'status', 'recordedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'busId', 'plateNumber', 'cylinder', 'oldCode', 'newCode', 'status', 'errorCode', 'recordedAt', 'createdAt'])
+        && data.ownerId == userId
+        && isValidId(data.busId)
+        && data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 30
+        && data.cylinder is int && data.cylinder >= 1 && data.cylinder <= 4
+        && (!('oldCode' in data) || (data.oldCode is string && data.oldCode.size() <= 32))
+        && data.newCode is string && data.newCode.size() == 30
+        && data.status in ['OK', 'FAIL']
+        && (!('errorCode' in data) || (data.errorCode is string && data.errorCode.size() <= 64))
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDpfLog(data, userId) {
+      return data.keys().hasAll(['ownerId', 'busId', 'plateNumber', 'sootBefore', 'sootAfter', 'maxTemp', 'status', 'recordedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'busId', 'plateNumber', 'sootBefore', 'sootAfter', 'maxTemp', 'status', 'recordedAt', 'createdAt'])
+        && data.ownerId == userId
+        && isValidId(data.busId)
+        && data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 30
+        && data.sootBefore is number && data.sootBefore >= 0 && data.sootBefore <= 100
+        && data.sootAfter is number && data.sootAfter >= 0 && data.sootAfter <= 100
+        && data.maxTemp is number && data.maxTemp >= 0 && data.maxTemp <= 1200
+        && data.status in ['OK', 'ABORTED', 'FAIL']
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidManualCorrection(data, userId) {
+      return data.keys().hasAll(['ownerId', 'code', 'modelYearRange', 'engine', 'manualMeaningAr', 'engineerName', 'source', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'brand', 'model', 'code', 'modelYearRange', 'engine', 'manualMeaningAr', 'engineerName', 'source', 'aiWasCorrect', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && (!('brand' in data) || data.brand in ['Toyota', 'Kia', 'Hyundai'])
+        && (!('model' in data) || data.model in ['Hiace', 'Hilux', 'Corolla', 'Land Cruiser', 'Cerato', 'Elantra'])
+        && data.code is string && data.code.size() >= 3 && data.code.size() <= 10
+        && data.modelYearRange is string && data.modelYearRange.size() >= 4 && data.modelYearRange.size() <= 20
+        && data.engine is string && data.engine.size() >= 3 && data.engine.size() <= 20
+        && data.manualMeaningAr is string && data.manualMeaningAr.size() >= 2 && data.manualMeaningAr.size() <= 500
+        && data.engineerName is string && data.engineerName.size() >= 1 && data.engineerName.size() <= 100
+        && data.source in ['manual', 'ai_feedback']
+        && (!('aiWasCorrect' in data) || data.aiWasCorrect is bool)
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReminder(data, userId) {
+      return data.keys().hasAll(['ownerId', 'busId', 'plateNumber', 'customerName', 'customerPhone', 'type', 'titleAr', 'intervalKm', 'intervalDays', 'dueDate', 'lastResetAt', 'completedCount', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'busId', 'plateNumber', 'customerName', 'customerPhone', 'type', 'titleAr', 'intervalKm', 'intervalDays', 'dueDate', 'lastResetAt', 'completedCount', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.busId)
+        && data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 30
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 30
+        && data.type in ['dpf', 'injectors', 'oil', 'general', 'custom']
+        && data.titleAr is string && data.titleAr.size() >= 2 && data.titleAr.size() <= 120
+        && data.intervalKm is int && data.intervalKm >= 0 && data.intervalKm <= 500000
+        && data.intervalDays is int && data.intervalDays >= 1 && data.intervalDays <= 3650
+        && isValidIsoStr(data.dueDate)
+        && isValidIsoStr(data.lastResetAt)
+        && data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 10000
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRepairRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'busId', 'plateNumber', 'dtcCode', 'partNameAr', 'repairDescAr', 'costYemeni', 'agencyEstimateYemeni', 'savingsYemeni', 'returnedFault', 'verifiedManually', 'aiUsed', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'busId', 'plateNumber', 'dtcCode', 'partNameAr', 'repairDescAr', 'costYemeni', 'agencyEstimateYemeni', 'savingsYemeni', 'returnedFault', 'verifiedManually', 'aiUsed', 'recordedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.busId)
+        && data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 30
+        && data.dtcCode is string && data.dtcCode.size() >= 1 && data.dtcCode.size() <= 15
+        && data.partNameAr is string && data.partNameAr.size() >= 2 && data.partNameAr.size() <= 120
+        && data.repairDescAr is string && data.repairDescAr.size() >= 2 && data.repairDescAr.size() <= 500
+        && data.costYemeni is number && data.costYemeni >= 0 && data.costYemeni <= 100000000
+        && data.agencyEstimateYemeni is number && data.agencyEstimateYemeni >= 0 && data.agencyEstimateYemeni <= 100000000
+        && data.savingsYemeni is number && data.savingsYemeni >= 0 && data.savingsYemeni <= 100000000
+        && data.returnedFault is bool
+        && data.verifiedManually is bool
+        && data.aiUsed is bool
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPairedDevice(data, userId) {
+      return data.keys().hasAll(['ownerId', 'deviceName', 'transport', 'adapterKind', 'recordedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'deviceName', 'transport', 'adapterKind', 'chipHint', 'recordedAt', 'createdAt'])
+        && data.ownerId == userId
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100
+        && data.transport in ['bluetooth', 'usb']
+        && data.adapterKind in ['elm327', 'j2534']
+        && (!('chipHint' in data) || (data.chipHint is string && data.chipHint.size() <= 60))
+        && isValidIsoStr(data.recordedAt)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId) && existing().ownerId == userId;
+      allow create: if isValidId(userId) && isOwner(userId) && isValidWorkshopProfile(incoming(), userId)
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) && isValidWorkshopProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['workshopName', 'engineerName', 'autoConnectEnabled', 'recordedAt', 'updatedAt']);
+      allow delete: if false;
+
+      match /buses/{busId} {
+        allow get: if isValidId(userId) && isValidId(busId) && isOwner(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(busId) && isOwner(userId) && isValidBus(incoming(), userId)
+          && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(busId) && isOwner(userId) && isValidBus(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['brand', 'model', 'vehicleKey', 'ownerName', 'phone', 'plateNumber', 'modelName', 'modelYear', 'engine', 'fuelType', 'hasDpf', 'currentMileage', 'vin', 'recordedAt', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /inspections/{inspectionId} {
+        allow get: if isValidId(userId) && isValidId(inspectionId) && isOwner(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(inspectionId) && isOwner(userId) && isValidInspection(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /injectorLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(logId) && isOwner(userId) && isValidInjectorLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /dpfLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(logId) && isOwner(userId) && isValidDpfLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /manualCorrections/{corrId} {
+        allow get: if isValidId(userId) && isValidId(corrId) && isOwner(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(corrId) && isOwner(userId) && isValidManualCorrection(incoming(), userId)
+          && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(corrId) && isOwner(userId) && isValidManualCorrection(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['manualMeaningAr', 'engineerName', 'source', 'aiWasCorrect', 'recordedAt', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isValidId(userId) && isValidId(reminderId) && isOwner(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(reminderId) && isOwner(userId) && isValidReminder(incoming(), userId)
+          && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(reminderId) && isOwner(userId) && isValidReminder(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['titleAr', 'intervalKm', 'intervalDays', 'dueDate', 'lastResetAt', 'completedCount', 'recordedAt', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /repairs/{repairId} {
+        allow get: if isValidId(userId) && isValidId(repairId) && isOwner(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(repairId) && isOwner(userId) && isValidRepairRecord(incoming(), userId)
+          && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(repairId) && isOwner(userId) && isValidRepairRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['returnedFault', 'verifiedManually', 'repairDescAr', 'costYemeni', 'agencyEstimateYemeni', 'savingsYemeni', 'recordedAt', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /pairedDevices/{deviceId} {
+        allow get: if isValidId(userId) && isValidId(deviceId) && isOwner(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(deviceId) && isOwner(userId) && isValidPairedDevice(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

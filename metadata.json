@@ -1,0 +1,11 @@
+{
+  "name": "دكتور هايس",
+  "description": "نظام فحص وبرمجة باصات تويوتا هايس بترول وديزل للورش في اليمن",
+  "requestFramePermissions": [
+    "bluetooth",
+    "usb"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

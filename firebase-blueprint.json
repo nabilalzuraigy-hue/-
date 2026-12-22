@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "WorkshopProfile": {
+      "title": "WorkshopProfile",
+      "description": "Workshop settings and preferences for an authenticated engineer",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workshopName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "engineerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "autoConnectEnabled": { "type": "boolean" },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workshopName", "engineerName", "autoConnectEnabled", "recordedAt", "createdAt", "updatedAt"]
+    },
+    "Bus": {
+      "title": "Bus",
+      "description": "Vehicle record managed by a workshop (Hiace, Hilux, Corolla, Land Cruiser, Kia, Hyundai)",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brand": { "type": "string", "enum": ["Toyota", "Kia", "Hyundai"] },
+        "model": { "type": "string", "enum": ["Hiace", "Hilux", "Corolla", "Land Cruiser", "Cerato", "Elantra"] },
+        "vehicleKey": { "type": "string", "enum": ["hiace", "hilux", "corolla", "landcruiser", "kia", "hyundai"] },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "plateNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "modelName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "modelYear": { "type": "integer" },
+        "engine": { "type": "string", "enum": ["2KD-FTV", "1KD-FTV", "1GD-FTV", "2TR-FE", "1ZR-FE", "2ZR-FE", "1VD-FTV", "1UR-FE", "GDI"] },
+        "fuelType": { "type": "string", "enum": ["diesel", "petrol"] },
+        "hasDpf": { "type": "boolean" },
+        "currentMileage": { "type": "integer" },
+        "vin": { "type": "string", "maxLength": 32 },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "phone", "plateNumber", "modelName", "modelYear", "engine", "fuelType", "hasDpf", "currentMileage", "recordedAt", "createdAt", "updatedAt"]
+    },
+    "Inspection": {
+      "title": "Inspection",
+      "description": "Diagnostic inspection record for a Hiace bus",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "busId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plateNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "adapterType": { "type": "string", "enum": ["mock", "elm327", "j2534"] },
+        "dtcs": { "type": "array", "description": "Up to 30 DTC codes" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "aiUsed": { "type": "boolean" },
+        "manuallyVerified": { "type": "boolean" },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "busId", "plateNumber", "adapterType", "dtcs", "aiUsed", "manuallyVerified", "recordedAt", "createdAt"]
+    },
+    "InjectorLog": {
+      "title": "InjectorLog",
+      "description": "Diesel injector compensation programming attempt log",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "busId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plateNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "cylinder": { "type": "integer" },
+        "oldCode": { "type": "string", "maxLength": 32 },
+        "newCode": { "type": "string", "minLength": 30, "maxLength": 30 },
+        "status": { "type": "string", "enum": ["OK", "FAIL"] },
+        "errorCode": { "type": "string", "maxLength": 64 },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "busId", "plateNumber", "cylinder", "newCode", "status", "recordedAt", "createdAt"]
+    },
+    "DpfLog": {
+      "title": "DpfLog",
+      "description": "DPF regeneration session log",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "busId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plateNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "sootBefore": { "type": "number" },
+        "sootAfter": { "type": "number" },
+        "maxTemp": { "type": "number" },
+        "status": { "type": "string", "enum": ["OK", "ABORTED", "FAIL"] },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "busId", "plateNumber", "sootBefore", "sootAfter", "maxTemp", "status", "recordedAt", "createdAt"]
+    },
+    "ManualCorrection": {
+      "title": "ManualCorrection",
+      "description": "Engineer-verified vehicle- and model-specific DTC meaning",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brand": { "type": "string", "enum": ["Toyota", "Kia", "Hyundai"] },
+        "model": { "type": "string", "enum": ["Hiace", "Hilux", "Corolla", "Land Cruiser", "Cerato", "Elantra"] },
+        "code": { "type": "string", "minLength": 3, "maxLength": 10 },
+        "modelYearRange": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "engine": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "manualMeaningAr": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "engineerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "source": { "type": "string", "enum": ["manual", "ai_feedback"] },
+        "aiWasCorrect": { "type": "boolean" },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "modelYearRange", "engine", "manualMeaningAr", "engineerName", "source", "recordedAt", "createdAt", "updatedAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Maintenance reminder schedule for a bus",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "busId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plateNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "customerPhone": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "type": { "type": "string", "enum": ["dpf", "injectors", "oil", "general", "custom"] },
+        "titleAr": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "intervalKm": { "type": "integer" },
+        "intervalDays": { "type": "integer" },
+        "dueDate": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "lastResetAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "completedCount": { "type": "integer" },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "busId", "plateNumber", "customerName", "customerPhone", "type", "titleAr", "intervalKm", "intervalDays", "dueDate", "lastResetAt", "completedCount", "recordedAt", "createdAt", "updatedAt"]
+    },
+    "RepairRecord": {
+      "title": "RepairRecord",
+      "description": "Completed repair record used for workshop and bus performance analytics",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "busId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plateNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "dtcCode": { "type": "string", "maxLength": 15 },
+        "partNameAr": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "repairDescAr": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "costYemeni": { "type": "number" },
+        "agencyEstimateYemeni": { "type": "number" },
+        "savingsYemeni": { "type": "number" },
+        "returnedFault": { "type": "boolean" },
+        "verifiedManually": { "type": "boolean" },
+        "aiUsed": { "type": "boolean" },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "busId", "plateNumber", "dtcCode", "partNameAr", "repairDescAr", "costYemeni", "agencyEstimateYemeni", "savingsYemeni", "returnedFault", "verifiedManually", "aiUsed", "recordedAt", "createdAt", "updatedAt"]
+    },
+    "PairedDevice": {
+      "title": "PairedDevice",
+      "description": "Saved OBD adapter device paired by the engineer",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "transport": { "type": "string", "enum": ["bluetooth", "usb"] },
+        "adapterKind": { "type": "string", "enum": ["elm327", "j2534"] },
+        "chipHint": { "type": "string", "maxLength": 60 },
+        "recordedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "deviceName", "transport", "adapterKind", "recordedAt", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/WorkshopProfile" },
+      "description": "Workshop engineer profile settings"
+    },
+    "/users/{userId}/buses/{busId}": {
+      "schema": { "$ref": "#/entities/Bus" },
+      "description": "Toyota Hiace buses belonging to this workshop"
+    },
+    "/users/{userId}/inspections/{inspectionId}": {
+      "schema": { "$ref": "#/entities/Inspection" },
+      "description": "Diagnostic scan logs per bus"
+    },
+    "/users/{userId}/injectorLogs/{logId}": {
+      "schema": { "$ref": "#/entities/InjectorLog" },
+      "description": "Diesel injector compensation programming logs"
+    },
+    "/users/{userId}/dpfLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DpfLog" },
+      "description": "DPF regeneration session logs"
+    },
+    "/users/{userId}/manualCorrections/{corrId}": {
+      "schema": { "$ref": "#/entities/ManualCorrection" },
+      "description": "Engineer-verified model-specific DTC interpretations"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "Maintenance reminder schedules"
+    },
+    "/users/{userId}/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairRecord" },
+      "description": "Repair outcomes and savings metrics"
+    },
+    "/users/{userId}/pairedDevices/{deviceId}": {
+      "schema": { "$ref": "#/entities/PairedDevice" },
+      "description": "Saved OBD adapters paired by the engineer"
+    }
+  }
+}
