@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Brain,
@@ -13,6 +14,7 @@ import {
   ShieldCheck,
   Wrench,
 } from 'lucide-react';
+import { DTC_DATABASE, getDtcAuditStats } from '../data/dtcDatabase';
 
 interface Props {
   onContinueToRegistration: () => void;
@@ -28,7 +30,7 @@ const GUIDE_VEHICLES = [
   { name: 'هيونداي', eng: 'GDI · حقن مباشر', year: '2013–2022', note: 'فحص أعطال محركات GDI' },
 ];
 
-const STEPS = [
+const buildSteps = (confirmedCount: number, totalCount: number, unconfirmedCount: number) => [
   {
     id: 0,
     num: '01',
@@ -50,22 +52,21 @@ const STEPS = [
     subtitle:
       'شغّل المفتاح بدون تشغيل المحرك، واشبك القطعة المناسبة لقراءة الأعطال والبيانات الحية أو برمجة البخاخات وتنظيف دبة الشكمان المقفلة.',
     tips: [
-      'ELM327 للقراءة والبيانات الحية ومسح الأعطال بأمان.',
-      'Mini VCI مقفول ببوابة أمان لحماية كمبيوتر الباص أثناء التعديل.',
+      'ELM327 لقراءة الأعطال والقراءة الحية ومسح الأعطال بأمان.',
       'ThinkDiag لبرمجة البخاخات الديزل وتنظيف دبة الشكمان المقفلة.',
+      'بوابة أمان تحفظ كمبيوتر السيارة أثناء البرمجة والتعديل.',
     ],
   },
   {
     id: 2,
     num: '03',
-    shortLabel: 'الذكاء والتصحيح',
-    title: 'احصل على تحليل ذكي واحفظ خبرة ورشتك',
-    subtitle:
-      'في الأعطال المحيّرة يرتب لك التحليل الذكي أقرب 3 أسباب مع أول فحص يدوي تعمله، وتقدر تسجّل المعنى الصح في باصك لموديل ومحرك محدد.',
+    shortLabel: 'الأكواد والتصحيح',
+    title: `يفحص ${confirmedCount} كوداً مؤكداً ويميز الأكواد الصفراء`,
+    subtitle: `قاعدة البيانات تفحص ${confirmedCount} كوداً مؤكداً من أصل ${totalCount} كوداً، بينما تظهر ${unconfirmedCount} أكواد باللون الأصفر لأنها تحتاج إلى تأكيد وفحص يدوي قبل تغيير أي قطعة.`,
     tips: [
-      'احفظ أي تصحيح يدوي ليرتبط بنوع السيارة وسنة الصنع والمحرك.',
-      'الأكواد غير المؤكدة تظهر بعلامة صفراء واضحة للمراجعة اليدوية.',
-      'تقدير ذكي قبل تغيير البواجي أو الطرمبة أو الحساسات.',
+      `${confirmedCount} كوداً مؤكداً جاهزاً للتشخيص الفوري (منها 88 كوداً مؤكداً لهايس).`,
+      `الأكواد باللون الأصفر (${unconfirmedCount} كوداً) تحتاج إلى تأكيد وفحص يدوي مثل: P1251، P1226، P1228، C1201، P2002، P1326.`,
+      'في الأعطال المحيّرة يرتب الذكاء أقرب 3 أسباب مع حفظ خبرة ورشتك.',
     ],
   },
   {
@@ -87,6 +88,25 @@ export const UserGuideIntro: React.FC<Props> = ({
   onContinueToRegistration,
   onOpenAdminPanel,
 }) => {
+  const auditStats = useMemo(() => getDtcAuditStats(), []);
+  const steps = useMemo(
+    () => buildSteps(auditStats.confirmed, auditStats.total, auditStats.unconfirmed),
+    [auditStats.confirmed, auditStats.total, auditStats.unconfirmed]
+  );
+
+  const yellowExamples = useMemo(() => {
+    const seen = new Set<string>();
+    const list: { code: string; titleAr: string }[] = [];
+    for (const item of DTC_DATABASE) {
+      if (item.verificationStatus !== 'مؤكد' && !seen.has(item.code)) {
+        seen.add(item.code);
+        list.push({ code: item.code, titleAr: item.titleAr });
+        if (list.length >= 5) break;
+      }
+    }
+    return list;
+  }, []);
+
   const [stepIndex, setStepIndex] = useState(0);
   const [previewVehicleIdx, setPreviewVehicleIdx] = useState(0);
   const [autoAdvance, setAutoAdvance] = useState(true);
@@ -120,12 +140,12 @@ export const UserGuideIntro: React.FC<Props> = ({
   useEffect(() => {
     if (!autoAdvance) return;
     const id = setInterval(() => {
-      setStepIndex((prev) => (prev < STEPS.length - 1 ? prev + 1 : prev));
+      setStepIndex((prev) => (prev < steps.length - 1 ? prev + 1 : prev));
     }, 6500);
     return () => clearInterval(id);
-  }, [autoAdvance]);
+  }, [autoAdvance, steps.length]);
 
-  const currentStep = STEPS[stepIndex];
+  const currentStep = steps[stepIndex];
   const activeVehicle = GUIDE_VEHICLES[previewVehicleIdx];
 
   const handleSelectStep = (idx: number) => {
@@ -162,7 +182,7 @@ export const UserGuideIntro: React.FC<Props> = ({
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col justify-between gap-6">
         {/* Step Navigation Bar */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="tablist" aria-label="خطوات دليل الاستخدام">
-          {STEPS.map((step, idx) => {
+          {steps.map((step, idx) => {
             const active = idx === stepIndex;
             return (
               <button
@@ -263,76 +283,86 @@ export const UserGuideIntro: React.FC<Props> = ({
 
                   <div className="relative flex items-center justify-between p-2.5 rounded-lg bg-[#131A22] border border-slate-800">
                     <div>
-                      <div className="font-mono-tech text-sm font-extrabold text-rose-300">P1251</div>
-                      <div className="text-xs text-slate-300">ضغط التيربو عالي (VNT) · مؤكد</div>
+                      <div className="font-mono-tech text-sm font-extrabold text-emerald-300">P0087</div>
+                      <div className="text-xs text-slate-300">انخفاض ضغط مسطرة الديزل · كود مؤكد</div>
                     </div>
                     <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                   </div>
 
-                  <div className="relative flex items-center justify-between p-2.5 rounded-lg bg-[#131A22] border border-slate-800">
+                  <div className="relative flex items-center justify-between p-2.5 rounded-lg bg-[#131A22] border border-amber-500/40">
                     <div>
-                      <div className="font-mono-tech text-sm font-extrabold text-amber-300">P2002</div>
-                      <div className="text-xs text-slate-300">دبة الشكمان مقفلة بالدخان · تحتاج تنظيف</div>
+                      <div className="font-mono-tech text-sm font-extrabold text-amber-300">P1251</div>
+                      <div className="text-xs text-amber-100">خلل محرك التيربو VNT · باللون الأصفر (يحتاج تأكيد)</div>
                     </div>
-                    <Cpu className="w-4 h-4 text-amber-400 shrink-0" />
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="bg-[#0B0F14] border border-slate-800 rounded-lg p-2.5">
-                    <div className="font-extrabold text-slate-200">ELM327</div>
-                    <div className="text-slate-400 mt-0.5">قراءة وحية</div>
+                <div className="grid grid-cols-2 gap-2.5 text-center text-xs">
+                  <div className="bg-[#0B0F14] border border-slate-800 rounded-lg p-3">
+                    <div className="font-extrabold text-slate-100 text-sm">ELM327</div>
+                    <div className="text-slate-300 mt-0.5">قراءة حية وفحص الأعطال</div>
                   </div>
-                  <div className="bg-[#0B0F14] border border-slate-800 rounded-lg p-2.5">
-                    <div className="font-extrabold text-amber-300">Mini VCI</div>
-                    <div className="text-slate-400 mt-0.5">بوابة أمان</div>
-                  </div>
-                  <div className="bg-[#0B0F14] border border-slate-800 rounded-lg p-2.5">
-                    <div className="font-extrabold text-emerald-300">ThinkDiag</div>
-                    <div className="text-slate-400 mt-0.5">برمجة بخاخات</div>
+                  <div className="bg-[#0B0F14] border border-slate-800 rounded-lg p-3">
+                    <div className="font-extrabold text-emerald-300 text-sm">ThinkDiag</div>
+                    <div className="text-slate-300 mt-0.5">برمجة البخاخات والدبة</div>
                   </div>
                 </div>
               </div>
             )}
 
             {stepIndex === 2 && (
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
                   <span className="flex items-center gap-1.5 text-amber-300">
                     <Brain className="w-4 h-4" />
-                    ترتيب الاحتمالات الذكي
+                    دقة الأكواد والأكواد الصفراء
                   </span>
-                  <span>مدعوم بتصحيح المهندس</span>
+                  <span className="font-mono-tech tabular-nums text-emerald-300">
+                    {auditStats.confirmed} مؤكد / {auditStats.total}
+                  </span>
                 </div>
 
-                <div className="space-y-3 bg-[#0B0F14] border border-slate-800 rounded-xl p-4">
-                  {[
-                    { pct: '70%', label: 'فلتر الديزل وسخ أو ماء بالتانكي', widthClass: 'w-[70%]', tone: 'bg-amber-500' },
-                    { pct: '20%', label: 'فيش صمام SCV مرتخي أو وسخ', widthClass: 'w-[20%]', tone: 'bg-amber-400/75' },
-                    { pct: '10%', label: 'حساس مسطرة الديزل يحتاج تنظيف', widthClass: 'w-[10%]', tone: 'bg-slate-500' },
-                  ].map((item, idx) => (
-                    <div key={item.label} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-200">{item.label}</span>
-                        <span className="font-mono-tech font-extrabold text-amber-400">{item.pct}</span>
-                      </div>
-                      <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
-                        <div
-                          className={`dh-animate-bar-rtl h-full rounded-full ${item.tone} ${item.widthClass}`}
-                          style={{ animationDelay: `${idx * 140}ms` }}
-                        />
-                      </div>
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="bg-[#0B0F14] border border-emerald-500/35 rounded-xl p-3">
+                    <div className="text-slate-400">أكواد مؤكدة الفحص</div>
+                    <div className="font-mono-tech tabular-nums text-xl font-extrabold text-emerald-400 mt-0.5">
+                      {auditStats.confirmed} كوداً
                     </div>
-                  ))}
+                  </div>
+                  <div className="bg-[#0B0F14] border border-amber-500/40 rounded-xl p-3">
+                    <div className="text-slate-400">أكواد صفراء تحتاج تأكيد</div>
+                    <div className="font-mono-tech tabular-nums text-xl font-extrabold text-amber-300 mt-0.5">
+                      {auditStats.unconfirmed} كوداً
+                    </div>
+                  </div>
                 </div>
 
-                <div className="bg-[#0B0F14] border border-emerald-500/30 rounded-xl p-3.5 flex items-start gap-2.5 text-xs">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-emerald-300">المعنى الصح في باصك (محفوظ بالورشة)</div>
-                    <div className="text-slate-400 mt-0.5">
-                      تويوتا هايس 2013 · 1KD-FTV: الكود P0087 سببه المتكرر شخال طرمبة الديزل.
-                    </div>
+                <div className="bg-[#0B0F14] border border-amber-500/35 rounded-xl p-3.5 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-amber-300">أمثلة الأكواد باللون الأصفر (تحتاج تأكيد):</span>
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                  </div>
+                  <ul className="space-y-1.5">
+                    {yellowExamples.map((dtc) => (
+                      <li
+                        key={dtc.code}
+                        className="flex items-center gap-2.5 text-xs text-amber-100 border-b border-slate-800/70 last:border-b-0 pb-1.5 last:pb-0"
+                      >
+                        <span className="font-mono-tech font-extrabold text-amber-300 shrink-0 w-14 text-left" dir="ltr">
+                          {dtc.code}
+                        </span>
+                        <span className="text-slate-300 truncate">{dtc.titleAr}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="bg-[#0B0F14] border border-emerald-500/30 rounded-xl p-3 flex items-start gap-2.5 text-xs">
+                  <Cpu className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="text-slate-300">
+                    <span className="font-bold text-emerald-300">المعنى الصح في باصك: </span>
+                    تحليل ذكي لأقرب 3 أسباب مع حفظ التصحيح اليدوي لموديل ومحرك سيارتك.
                   </div>
                 </div>
               </div>
@@ -378,7 +408,7 @@ export const UserGuideIntro: React.FC<Props> = ({
             <div className="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
               <span>دليل ورش اليمن</span>
               <span className="font-mono-tech">
-                {stepIndex + 1} / {STEPS.length}
+                {stepIndex + 1} / {steps.length}
               </span>
             </div>
           </div>
@@ -421,7 +451,7 @@ export const UserGuideIntro: React.FC<Props> = ({
                   <span>السابق</span>
                 </button>
 
-                {stepIndex < STEPS.length - 1 && (
+                {stepIndex < steps.length - 1 && (
                   <button
                     type="button"
                     onClick={() => handleSelectStep(stepIndex + 1)}

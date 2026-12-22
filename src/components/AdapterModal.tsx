@@ -84,7 +84,7 @@ export const AdapterModal: React.FC<Props> = ({
           </div>
           {status.mode === 'elm327' && (
             <div className="text-xs text-amber-300 mt-2">
-              ملاحظة: قطعة ELM327 للقراءة فقط، لبرمجة البخاخات وتنظيف الدبة ركب قطعة Mini VCI.
+              ملاحظة: قطعة ELM327 للقراءة الحية فقط، لبرمجة البخاخات وتنظيف الدبة ركب قطعة ThinkDiag.
             </div>
           )}
         </div>
@@ -124,7 +124,7 @@ export const AdapterModal: React.FC<Props> = ({
             className="flex items-center justify-center gap-2 min-h-[52px] px-4 py-3 bg-slate-800 text-slate-100 border border-slate-700 font-bold rounded-lg hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <Usb className="w-5 h-5 text-amber-400" />
-            ربط كيبل Mini VCI (USB)
+            ربط قطعة ThinkDiag (USB)
           </button>
         </div>
 
@@ -200,7 +200,7 @@ export const AdapterModal: React.FC<Props> = ({
                     <span className="font-semibold">{d.deviceName}</span>
                   </div>
                   <span className="text-xs text-slate-400">
-                    {d.adapterKind === 'elm327' ? 'ELM327 (قراءة)' : 'Mini VCI (برمجة)'}
+                    {d.adapterKind === 'elm327' ? 'ELM327 (قراءة حية)' : 'ThinkDiag (برمجة)'}
                   </span>
                 </div>
               ))}

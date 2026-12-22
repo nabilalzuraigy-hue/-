@@ -124,7 +124,7 @@ export const InjectorProgrammingScreen: React.FC<Props> = ({
           {isElmReadOnly && (
             <div className="p-5 bg-rose-600/15 border border-rose-500/50 rounded-xl flex items-center gap-3 text-rose-200 font-bold">
               <ShieldAlert className="w-6 h-6 text-rose-400 shrink-0" />
-              <span>هذه القطعة تقرأ فقط، لبرمجة البخاخ ركب قطعة Mini VCI.</span>
+              <span>هذه القطعة تقرأ فقط، لبرمجة البخاخ ركب قطعة ThinkDiag.</span>
             </div>
           )}
 

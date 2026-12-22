@@ -179,7 +179,7 @@ class AutoConnectManager {
             deviceName: name,
             transport: 'usb',
             worked: ok,
-            messageAr: ok ? 'هذه القطعة اشتغلت (Mini VCI)' : 'هذه ما اشتغلت',
+            messageAr: ok ? 'هذه القطعة اشتغلت (ThinkDiag)' : 'هذه ما اشتغلت',
           });
           if (ok) {
             this.activeAdapter = j2534;
@@ -270,14 +270,14 @@ class AutoConnectManager {
   }
 
   /**
-   * Manual USB pairing for Mini VCI (FTDI FT232RL, CH340, CP2102, or any device)
+   * Manual USB pairing for ThinkDiag / J2534 adapter (FTDI FT232RL, CH340, CP2102, or any device)
    */
   async pairManualUsbDevice(): Promise<{ ok: boolean; messageAr: string }> {
     const nav: any = typeof navigator !== 'undefined' ? navigator : undefined;
     if (!nav?.usb?.requestDevice) {
       return {
         ok: false,
-        messageAr: 'متصفحك لا يدعم USB المباشر (كيبل Mini VCI يعمل على لابتوب ويندوز عبر Chrome/Edge)',
+        messageAr: 'متصفحك لا يدعم USB المباشر (استخدم Chrome أو Edge أو اربط قطعة ThinkDiag عبر البلوتوث)',
       };
     }
 

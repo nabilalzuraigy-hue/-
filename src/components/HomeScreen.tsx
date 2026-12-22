@@ -84,7 +84,7 @@ export const HomeScreen: React.FC<Props> = ({
     {
       id: 'injectors',
       title: 'برمجة البخاخات',
-      subtitle: 'إدخال كود التعويض 30 حرف لمحركات الديزل وتعليم البخاخات عبر Mini VCI',
+      subtitle: 'إدخال كود التعويض 30 حرف لمحركات الديزل وتعليم البخاخات عبر ThinkDiag',
       icon: <Syringe className="w-7 h-7 text-emerald-400" />,
       accent: 'hover:border-emerald-500/60',
     },
@@ -112,7 +112,7 @@ export const HomeScreen: React.FC<Props> = ({
     {
       id: 'buy',
       title: 'ايش أشتري؟',
-      subtitle: 'دليل القطع المناسبة (ELM327 و Mini VCI) بالأسعار وأماكنها في صنعاء',
+      subtitle: 'دليل القطع المناسبة (ELM327 و ThinkDiag) بالأسعار وأماكنها في صنعاء',
       icon: <ShoppingBag className="w-7 h-7 text-teal-400" />,
       accent: 'hover:border-teal-500/60',
     },

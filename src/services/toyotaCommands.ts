@@ -82,7 +82,7 @@ export const TOYOTA_DTC_COMMANDS = {
 } as const;
 
 /**
- * Safety gate for real J2534 / Mini VCI ECU programming commands.
+ * Safety gate for real J2534 / ThinkDiag ECU programming commands.
  */
 // أمر البرمجة الحقيقي يجب جلبه من برنامج Techstream الأصلي واختباره على باص تجريبي قبل الاستخدام مع زبون
 export const TECHSTREAM_COMMANDS_VERIFIED = false;
@@ -96,7 +96,7 @@ export const TOYOTA_PROGRAMMING_SPEC = {
 };
 
 export const SUPPORTED_USB_CHIP_VENDORS = [
-  { vendorId: 0x0403, name: 'FTDI FT232RL (Mini VCI)' },
+  { vendorId: 0x0403, name: 'FTDI FT232RL (USB Adapter)' },
   { vendorId: 0x1A86, name: 'WCH CH340 Serial' },
   { vendorId: 0x10C4, name: 'Silicon Labs CP2102' },
 ] as const;
