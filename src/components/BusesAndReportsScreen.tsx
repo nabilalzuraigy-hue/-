@@ -727,9 +727,9 @@ export const BusesAndReportsScreen: React.FC<Props> = ({
                         <div className="font-mono-tech text-xl font-bold text-emerald-400 mt-1">{busSuccessRate}%</div>
                       </div>
                       <div className="bg-[#0B0F14] border border-slate-800 rounded-lg p-3">
-                        <div className="text-xs text-slate-400">التوفير عن الوكالة (40%)</div>
+                        <div className="text-xs text-slate-400">إجمالي الإصلاحات</div>
                         <div className="font-mono-tech text-xl font-bold text-amber-400 mt-1">
-                          {busTotalSavings.toLocaleString()} ريال
+                          {busRepairs.length}
                         </div>
                       </div>
                     </div>
@@ -781,7 +781,7 @@ export const BusesAndReportsScreen: React.FC<Props> = ({
                               <span className="font-mono-tech text-amber-400">{r.dtcCode}</span> · {r.partNameAr}
                             </div>
                             <div className="text-xs text-slate-400">
-                              {new Date(r.recordedAt).toLocaleDateString('ar-YE')} · {r.repairDescAr} · التكلفة: {r.costYemeni.toLocaleString()} ريال (وفر {r.savingsYemeni.toLocaleString()} ريال)
+                              {new Date(r.recordedAt).toLocaleDateString('ar-YE')} · {r.repairDescAr} · التكلفة: {r.costYemeni.toLocaleString()} ريال
                             </div>
                           </div>
                           <button

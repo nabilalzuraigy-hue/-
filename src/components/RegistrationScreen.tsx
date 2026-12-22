@@ -182,7 +182,7 @@ export const RegistrationScreen: React.FC<Props> = ({
         </form>
 
         <div className="p-3.5 bg-[#0B0F14] border border-slate-800 rounded-xl text-xs text-slate-400 leading-relaxed text-center">
-          التطبيق مجاني لمدة 15 يوماً مرة واحدة فقط لكل جهاز أو رقم تلفون.
+          التطبيق مجاني لمدة 15 يوماً.
           <br />
           للاشتراك السنوي التواصل واتس: <span className="font-mono-tech font-bold text-amber-400">773143897</span>
         </div>

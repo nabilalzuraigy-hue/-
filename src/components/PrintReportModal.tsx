@@ -65,7 +65,7 @@ export const PrintReportModal: React.FC<Props> = ({ report, onClose }) => {
         : 'لا توجد أعطال مسجلة';
       return `تقرير فحص دكتور هايس\nالورشة: ${report.workshopName}\nالزبون: ${report.bus.ownerName}\nرقم اللوحة: ${report.bus.plateNumber}\nالمركبة: ${vehicleFullLabel} - ${report.bus.modelName}\nالأعطال:\n${codesText}\n${report.fixedSummaryAr ? `ما تم إصلاحه: ${report.fixedSummaryAr}\n` : ''}تنبيه: الكود يشير إلى احتمال خلل في القطعة المذكورة، يلزم فحص فيش وأسلاك القطعة قبل التغيير.`;
     }
-    return `تقرير أداء الإصلاحات - دكتور هايس\nالورشة: ${report.workshopName}\n${report.bus ? `المركبة: ${vehicleFullLabel} · ${report.bus.plateNumber} (${report.bus.ownerName})\n` : ''}عدد الفحوصات: ${report.totalInspections}\nنسبة نجاح الإصلاحات: ${report.successRatePercent}%\nإجمالي التوفير عن سعر الوكالة: ${report.totalSavingsYemeni.toLocaleString()} ريال`;
+    return `تقرير أداء الإصلاحات - دكتور هايس\nالورشة: ${report.workshopName}\n${report.bus ? `المركبة: ${vehicleFullLabel} · ${report.bus.plateNumber} (${report.bus.ownerName})\n` : ''}عدد الفحوصات: ${report.totalInspections}\nنسبة نجاح الإصلاحات: ${report.successRatePercent}%`;
   };
 
   const targetPhone = report.kind === 'inspection' ? report.bus.phone : report.bus?.phone || '';
@@ -256,9 +256,9 @@ export const PrintReportModal: React.FC<Props> = ({ report, onClose }) => {
                   <div className="text-2xl font-bold font-mono-tech text-emerald-700">{report.successRatePercent}%</div>
                 </div>
                 <div className="border border-slate-200 rounded-lg p-3">
-                  <div className="text-xs text-slate-500">توفير الزبون عن الوكالة (40%)</div>
+                  <div className="text-xs text-slate-500">إجمالي الإصلاحات</div>
                   <div className="text-2xl font-bold font-mono-tech text-amber-700">
-                    {report.totalSavingsYemeni.toLocaleString()} ريال
+                    {report.repairs.length}
                   </div>
                 </div>
               </div>
@@ -280,7 +280,6 @@ export const PrintReportModal: React.FC<Props> = ({ report, onClose }) => {
                       <th className="border border-slate-300 p-2 text-right">ما تم إصلاحه</th>
                       <th className="border border-slate-300 p-2 text-right">الحالة</th>
                       <th className="border border-slate-300 p-2 text-right">التكلفة</th>
-                      <th className="border border-slate-300 p-2 text-right">التوفير</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -293,7 +292,6 @@ export const PrintReportModal: React.FC<Props> = ({ report, onClose }) => {
                         <td className="border border-slate-300 p-2">{r.repairDescAr}</td>
                         <td className="border border-slate-300 p-2">{r.returnedFault ? 'رجع العطل' : 'ناجح لم يرجع'}</td>
                         <td className="border border-slate-300 p-2 font-mono-tech">{r.costYemeni.toLocaleString()}</td>
-                        <td className="border border-slate-300 p-2 font-mono-tech">{r.savingsYemeni.toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>

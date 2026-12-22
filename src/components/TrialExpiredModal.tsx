@@ -76,7 +76,7 @@ export const TrialExpiredModal: React.FC<Props> = ({
               انتهت الفترة المجانية لتفعيل اشتراكك السنوي
             </h1>
             <p className="text-sm text-slate-300 mt-1 leading-relaxed">
-              انتهت مدة الـ 15 يوماً المجانية لهذا الجهاز أو رقم التلفون. لتفعيل اشتراكك السنوي في تطبيق{' '}
+              انتهت الفترة المجانية لتفعيل اشتراكك السنوي في تطبيق{' '}
               <strong className="text-amber-400">دكتور هايس</strong>، التواصل بالواتس{' '}
               <span className="font-mono-tech font-bold text-amber-300">{adminWa}</span>
             </p>

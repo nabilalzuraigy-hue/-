@@ -76,8 +76,8 @@ const STEPS = [
     subtitle:
       'اطبع تقرير الفحص أو أرسله مباشرة عبر الواتس للزبون، وابدأ الآن بتسجيل اسمك ورقم تلفونك لتفعيل 15 يوماً مجاناً كاملة.',
     tips: [
-      'ملخص فحص واضح للزبون مع مقارنة تكلفة الورشة وتوفيرها.',
-      'الفترة المجانية 15 يوماً لمرة واحدة على جهازك ورقم تلفونك.',
+      'ملخص فحص واضح للزبون يوضّح الأعطال وما تم إصلاحه.',
+      'ابدأ الآن بفترة مجانية لمدة 15 يوماً ثم فعّل الاشتراك السنوي.',
       'تفعيل الاشتراك السنوي لاحقاً عبر كود التفعيل أو واتساب 773143897.',
     ],
   },
@@ -354,11 +354,11 @@ export const UserGuideIntro: React.FC<Props> = ({
                       <div className="text-sm font-extrabold text-amber-400">تقرير فحص دكتور هايس</div>
                       <div className="text-xs text-slate-400">باص صنعاء 18452 · محرك 1KD-FTV</div>
                     </div>
-                    <span className="text-xs font-bold text-emerald-400">توفير 30,000 ريال</span>
+                    <span className="text-xs font-bold text-emerald-400">تقرير جاهز</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-300">
                     <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>إرسال ملخص الأعطال والتكلفة لواتساب الزبون بضغطة واحدة</span>
+                    <span>إرسال ملخص الأعطال وما تم إصلاحه لواتساب الزبون بضغطة واحدة</span>
                   </div>
                 </div>
 
