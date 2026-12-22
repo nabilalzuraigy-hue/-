@@ -118,7 +118,7 @@ service cloud.firestore {
         && (!('model' in data) || data.model in ['Hiace', 'Hilux', 'Corolla', 'Land Cruiser', 'Cerato', 'Elantra'])
         && data.code is string && data.code.size() >= 3 && data.code.size() <= 10
         && data.modelYearRange is string && data.modelYearRange.size() >= 4 && data.modelYearRange.size() <= 20
-        && data.engine is string && data.engine.size() >= 3 && data.engine.size() <= 20
+        && data.engine in ['2KD-FTV', '1KD-FTV', '1GD-FTV', '2TR-FE', '1ZR-FE', '2ZR-FE', '1VD-FTV', '1UR-FE', 'GDI', 'الكل']
         && data.manualMeaningAr is string && data.manualMeaningAr.size() >= 2 && data.manualMeaningAr.size() <= 500
         && data.engineerName is string && data.engineerName.size() >= 1 && data.engineerName.size() <= 100
         && data.source in ['manual', 'ai_feedback']

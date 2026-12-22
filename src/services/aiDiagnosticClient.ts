@@ -20,9 +20,10 @@ export async function askAiDifficultDiagnosis(req: AiDiagnoseRequest): Promise<A
   }
 
   const meta = resolveBusBrandAndModel(req.bus);
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
   try {
-    const response = await fetch('/api/ai/diagnose', {
+    const response = await fetch(`${apiBase}/api/ai/diagnose`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -52,6 +53,11 @@ export async function askAiDifficultDiagnosis(req: AiDiagnoseRequest): Promise<A
         symptomsAr: req.symptomsAr,
       }),
     });
+
+    const isJson = response.headers.get('content-type')?.includes('application/json');
+    if (!isJson) {
+      throw new Error('الذكاء يحتاج ربط خادم API ومفتاح Gemini، الآن استخدم التشخيص اليدوي');
+    }
 
     if (!response.ok) {
       const errData = await response.json().catch(() => ({}));

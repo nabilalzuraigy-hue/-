@@ -1,0 +1,46 @@
+name: Deploy to Firebase Hosting (hiace-doctor.web.app)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
+
+      - name: Deploy Hosting to hiace-doctor.web.app
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
+          channelId: live
+          projectId: hiace-doctor
+
+      - name: Deploy Firestore Rules
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR != '' }}
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
+        run: |
+          SA_FILE="${{ runner.temp }}/firebase-sa.json"
+          printf '%s' "$FIREBASE_SA" > "$SA_FILE"
+          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools deploy --only firestore:rules --project hiace-doctor --non-interactive
+          rm -f "$SA_FILE"

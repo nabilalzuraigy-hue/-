@@ -17,14 +17,37 @@ import {
   startOrResumeTrial,
   verifyAdminBearerToken,
   verifyAdminPasscode,
-} from './serverLicenseStore';
+} from './serverLicenseStore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 app.use(express.json({ limit: '1mb' }));
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const allowedOrigins = new Set(
+    [
+      'https://hiace-doctor.web.app',
+      'https://hiace-doctor.firebaseapp.com',
+      process.env.APP_URL || '',
+    ]
+      .map((u) => u.replace(/\/+$/, ''))
+      .filter(Boolean)
+  );
+  if (origin && allowedOrigins.has(origin.replace(/\/+$/, ''))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    res.sendStatus(204);
+    return;
+  }
+  next();
+});
 
 // === License & 15-Day Anti-Reset Trial Endpoints ===
 app.post('/api/license/status', (req, res) => {
