@@ -134,13 +134,22 @@ jobs:
           projectId: hiace-doctor
 
       - name: Deploy Firestore Rules
+        id: deploy_rules
+        continue-on-error: true
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
         run: |
           SA_FILE="${{ runner.temp }}/firebase-sa.json"
           printf '%s' "$FIREBASE_SA" > "$SA_FILE"
           GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools deploy --only firestore:rules --project hiace-doctor --non-interactive
+          STATUS=$?
           rm -f "$SA_FILE"
+          exit $STATUS
+
+      - name: Note Firestore Rules Permission Warning
+        if: steps.deploy_rules.outcome == 'failure'
+        run: |
+          echo "::warning::Skipped automatic Firestore rules deploy (service account lacks Service Usage / Firestore Rules Admin IAM role). Hosting deploy is unaffected; keep rules updated in Firebase Console or grant roles/serviceusage.serviceUsageConsumer and roles/firebaserules.admin."
 
       - name: Verify Live Site https://hiace-doctor.web.app
         run: |
