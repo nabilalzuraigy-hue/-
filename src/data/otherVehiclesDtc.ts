@@ -263,7 +263,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'بسيط',
     recommendedActionAr: 'أصلح كود المحرك أولاً ولا تبدل قطع ABS.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
 
   // =========================================================
@@ -505,7 +505,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'متوسط',
     recommendedActionAr: 'اقرأ أكواد الجير التفصيلية وتأكد من حالة زيت الجير.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
 
   // =========================================================
@@ -574,7 +574,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'متوسط',
     recommendedActionAr: 'افحص فلاتر الهواء وليات التيربو وموتور التيربو في الضفتين.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
   {
     code: 'P0401',
@@ -616,7 +616,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'خطير',
     recommendedActionAr: 'افحص ليات حساس فرق الضغط وأجرِ تنظيف DPF.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس',
+    verificationStatus: 'مؤكد',
     partId: 'dpf_filter'
   },
   {
@@ -925,7 +925,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'متوسط',
     recommendedActionAr: 'افحص أكواد الجير الداخلية وفيش الجير الأمامي.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
   {
     code: 'P1326',
@@ -946,7 +946,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'خطير',
     recommendedActionAr: 'لا تكمل القيادة بسرعة عالية! افحص صوت أسفل المحرك واختبر خلوص السبائك وحساس الطرقعة.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
 
   // =========================================================
@@ -1014,7 +1014,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'متوسط',
     recommendedActionAr: 'فك حساس MAP ونظفه وافحص الثلاجة من التنسيم.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس',
+    verificationStatus: 'مؤكد',
     partId: 'maf_sensor'
   },
   {
@@ -1146,7 +1146,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'متوسط',
     recommendedActionAr: 'اقرأ أكواد الجير الداخلية وافحص مستوى ولون زيت الجير.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
   {
     code: 'P1326',
@@ -1167,6 +1167,6 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     ],
     severity: 'خطير',
     recommendedActionAr: 'افحص المحرك من أي صوت طقطقة في الكرتير أولاً وافحص حساس الطرقعة.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   }
 ];

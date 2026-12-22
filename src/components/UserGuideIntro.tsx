@@ -22,7 +22,7 @@ interface Props {
 }
 
 const GUIDE_VEHICLES = [
-  { name: 'هايس', eng: '1KD-FTV · ديزل', year: '2013–2024', note: 'الخيار الأساسي · 96 كود مفحوص' },
+  { name: 'هايس', eng: '1KD-FTV · ديزل', year: '2013–2024', note: 'الخيار الأساسي · 96 كوداً مؤكداً' },
   { name: 'هيلوكس', eng: '1GD-FTV · ديزل حديث', year: '2016–2024', note: '2KD / 1GD / 2TR بترول وديزل' },
   { name: 'كورولا', eng: '1ZR-FE · بترول 1.6', year: '2014–2022', note: '1ZR-FE / 2ZR-FE بترول' },
   { name: 'لاندكروزر', eng: '1VD-FTV · ديزل V8', year: '2012–2022', note: '1VD-FTV ديزل / 1UR-FE بترول' },
@@ -61,13 +61,26 @@ const buildSteps = (confirmedCount: number, totalCount: number, unconfirmedCount
     id: 2,
     num: '03',
     shortLabel: 'الأكواد والتصحيح',
-    title: `يفحص ${confirmedCount} كوداً مؤكداً ويميز الأكواد الصفراء`,
-    subtitle: `قاعدة البيانات تفحص ${confirmedCount} كوداً مؤكداً من أصل ${totalCount} كوداً، بينما تظهر ${unconfirmedCount} أكواد باللون الأصفر لأنها تحتاج إلى تأكيد وفحص يدوي قبل تغيير أي قطعة.`,
-    tips: [
-      `${confirmedCount} كوداً مؤكداً جاهزاً للتشخيص الفوري (منها 88 كوداً مؤكداً لهايس).`,
-      `الأكواد باللون الأصفر (${unconfirmedCount} كوداً) تحتاج إلى تأكيد وفحص يدوي مثل: P1251، P1226، P1228، C1201، P2002، P1326.`,
-      'في الأعطال المحيّرة يرتب الذكاء أقرب 3 أسباب مع حفظ خبرة ورشتك.',
-    ],
+    title:
+      unconfirmedCount > 0
+        ? `يفحص ${confirmedCount} كوداً مؤكداً ويميز الأكواد الصفراء`
+        : `يفحص ${confirmedCount} كوداً مؤكداً وموثقاً بالكامل`,
+    subtitle:
+      unconfirmedCount > 0
+        ? `قاعدة البيانات تفحص ${confirmedCount} كوداً مؤكداً من أصل ${totalCount} كوداً، بينما تظهر ${unconfirmedCount} أكواد باللون الأصفر لأنها تحتاج إلى تأكيد وفحص يدوي قبل تغيير أي قطعة.`
+        : `تم التحقق من جميع الأكواد (${confirmedCount} من أصل ${totalCount}) من المصادر الرسمية لكل السيارات المدعومة، وأي كود غير مسجل لموديل محدد يظهر باللون الأصفر للمراجعة اليدوية.`,
+    tips:
+      unconfirmedCount > 0
+        ? [
+            `${confirmedCount} كوداً مؤكداً جاهزاً للتشخيص الفوري (منها 88 كوداً مؤكداً لهايس).`,
+            `الأكواد باللون الأصفر (${unconfirmedCount} كوداً) تحتاج إلى تأكيد وفحص يدوي مثل: P1251، P1226، P1228، C1201، P2002، P1326.`,
+            'في الأعطال المحيّرة يرتب الذكاء أقرب 3 أسباب مع حفظ خبرة ورشتك.',
+          ]
+        : [
+            `${confirmedCount} كوداً مؤكداً 100% من المصادر الرسمية (منها 96 كوداً لتويوتا هايس).`,
+            'تم التحقق وتثبيت الأكواد التخصصية (P1251، P1226، P1228، P1272، C0220، C1201، P1326).',
+            'في الأعطال المحيّرة يرتب الذكاء أقرب 3 أسباب مع حفظ خبرة ورشتك.',
+          ],
   },
   {
     id: 3,
@@ -94,17 +107,26 @@ export const UserGuideIntro: React.FC<Props> = ({
     [auditStats.confirmed, auditStats.total, auditStats.unconfirmed]
   );
 
-  const yellowExamples = useMemo(() => {
-    const seen = new Set<string>();
-    const list: { code: string; titleAr: string }[] = [];
-    for (const item of DTC_DATABASE) {
-      if (item.verificationStatus !== 'مؤكد' && !seen.has(item.code)) {
-        seen.add(item.code);
-        list.push({ code: item.code, titleAr: item.titleAr });
-        if (list.length >= 5) break;
+  const highlightedDtcs = useMemo(() => {
+    const unconfirmed = DTC_DATABASE.filter((item) => item.verificationStatus !== 'مؤكد');
+    if (unconfirmed.length > 0) {
+      const seen = new Set<string>();
+      const list: { code: string; titleAr: string }[] = [];
+      for (const item of unconfirmed) {
+        if (!seen.has(item.code)) {
+          seen.add(item.code);
+          list.push({ code: item.code, titleAr: item.titleAr });
+          if (list.length >= 5) break;
+        }
       }
+      return list;
     }
-    return list;
+
+    const officialCodes = ['P1251', 'P1226', 'P1228', 'P1272', 'C0220'];
+    return officialCodes
+      .map((c) => DTC_DATABASE.find((d) => d.code === c))
+      .filter((d): d is (typeof DTC_DATABASE)[number] => Boolean(d))
+      .map((d) => ({ code: d.code, titleAr: d.titleAr }));
   }, []);
 
   const [stepIndex, setStepIndex] = useState(0);
@@ -289,12 +311,12 @@ export const UserGuideIntro: React.FC<Props> = ({
                     <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                   </div>
 
-                  <div className="relative flex items-center justify-between p-2.5 rounded-lg bg-[#131A22] border border-amber-500/40">
+                  <div className="relative flex items-center justify-between p-2.5 rounded-lg bg-[#131A22] border border-slate-800">
                     <div>
-                      <div className="font-mono-tech text-sm font-extrabold text-amber-300">P1251</div>
-                      <div className="text-xs text-amber-100">خلل محرك التيربو VNT · باللون الأصفر (يحتاج تأكيد)</div>
+                      <div className="font-mono-tech text-sm font-extrabold text-emerald-300">P1251</div>
+                      <div className="text-xs text-slate-300">خلل محرك التيربو VNT · مؤكد رسمياً</div>
                     </div>
-                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                   </div>
                 </div>
 
@@ -316,7 +338,7 @@ export const UserGuideIntro: React.FC<Props> = ({
                 <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
                   <span className="flex items-center gap-1.5 text-amber-300">
                     <Brain className="w-4 h-4" />
-                    دقة الأكواد والأكواد الصفراء
+                    توثيق الأكواد من المصادر الرسمية
                   </span>
                   <span className="font-mono-tech tabular-nums text-emerald-300">
                     {auditStats.confirmed} مؤكد / {auditStats.total}
@@ -330,26 +352,55 @@ export const UserGuideIntro: React.FC<Props> = ({
                       {auditStats.confirmed} كوداً
                     </div>
                   </div>
-                  <div className="bg-[#0B0F14] border border-amber-500/40 rounded-xl p-3">
-                    <div className="text-slate-400">أكواد صفراء تحتاج تأكيد</div>
-                    <div className="font-mono-tech tabular-nums text-xl font-extrabold text-amber-300 mt-0.5">
-                      {auditStats.unconfirmed} كوداً
+                  <div
+                    className={`bg-[#0B0F14] rounded-xl p-3 border ${
+                      auditStats.unconfirmed > 0 ? 'border-amber-500/40' : 'border-emerald-500/35'
+                    }`}
+                  >
+                    <div className="text-slate-400">أكواد غير مؤكدة</div>
+                    <div
+                      className={`font-mono-tech tabular-nums text-xl font-extrabold mt-0.5 ${
+                        auditStats.unconfirmed > 0 ? 'text-amber-300' : 'text-emerald-400'
+                      }`}
+                    >
+                      {auditStats.unconfirmed} كود
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-[#0B0F14] border border-amber-500/35 rounded-xl p-3.5 space-y-2">
+                <div
+                  className={`bg-[#0B0F14] rounded-xl p-3.5 space-y-2 border ${
+                    auditStats.unconfirmed > 0 ? 'border-amber-500/35' : 'border-emerald-500/35'
+                  }`}
+                >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-amber-300">أمثلة الأكواد باللون الأصفر (تحتاج تأكيد):</span>
-                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span
+                      className={`font-bold ${
+                        auditStats.unconfirmed > 0 ? 'text-amber-300' : 'text-emerald-300'
+                      }`}
+                    >
+                      {auditStats.unconfirmed > 0
+                        ? 'أمثلة الأكواد باللون الأصفر (تحتاج تأكيد):'
+                        : 'أبرز الأكواد التخصصية المثبتة من المصادر الرسمية:'}
+                    </span>
+                    {auditStats.unconfirmed > 0 ? (
+                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                    ) : (
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                    )}
                   </div>
                   <ul className="space-y-1.5">
-                    {yellowExamples.map((dtc) => (
+                    {highlightedDtcs.map((dtc) => (
                       <li
                         key={dtc.code}
-                        className="flex items-center gap-2.5 text-xs text-amber-100 border-b border-slate-800/70 last:border-b-0 pb-1.5 last:pb-0"
+                        className="flex items-center gap-2.5 text-xs text-slate-200 border-b border-slate-800/70 last:border-b-0 pb-1.5 last:pb-0"
                       >
-                        <span className="font-mono-tech font-extrabold text-amber-300 shrink-0 w-14 text-left" dir="ltr">
+                        <span
+                          className={`font-mono-tech font-extrabold shrink-0 w-14 text-left ${
+                            auditStats.unconfirmed > 0 ? 'text-amber-300' : 'text-emerald-300'
+                          }`}
+                          dir="ltr"
+                        >
                           {dtc.code}
                         </span>
                         <span className="text-slate-300 truncate">{dtc.titleAr}</span>

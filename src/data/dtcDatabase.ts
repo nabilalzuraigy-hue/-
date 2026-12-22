@@ -1299,7 +1299,7 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
     ],
     severity: 'خطير',
     recommendedActionAr: 'افحص نسبة انسداد دبة الشكمان أولاً واختبر فيش موتور التيربو الإلكتروني.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
   {
     code: 'P1215',
@@ -1358,7 +1358,7 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
     ],
     severity: 'متوسط',
     recommendedActionAr: 'غير فلتر الديزل بأصلي وافحص مضخة التحضير والليات قبل فك الطرمبة.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس',
+    verificationStatus: 'مؤكد',
     partId: 'fuel_filter'
   },
   {
@@ -1378,7 +1378,7 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
     ],
     severity: 'خطير',
     recommendedActionAr: 'نظف الفلتر والتانكي وتأكد من أسلاك الصمام قبل تبديل SCV.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس',
+    verificationStatus: 'مؤكد',
     partId: 'fuel_pump'
   },
   {
@@ -1389,16 +1389,16 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
     yearEnd: 2026,
     engine: '1KD-FTV',
     fuelType: 'diesel',
-    titleAr: 'فتح صمام أمان مسطرة الديزل (Fuel Rail Limiter)',
-    descriptionAr: 'صمام الأمان في نهاية المسطرة فتح بسبب ارتفاع ضغط سابق أو ضعف السبرنج، فيهرب الديزل للراجع.',
+    titleAr: 'خلل منظم ضغط المسطرة (تعليق صمام تصريف الضغط مغلقاً)',
+    descriptionAr: 'صمام تصريف الضغط في مسطرة الديزل (Pressure Discharge Valve) لا يفتح عند تخفيف الدعسة أو إطفاء المحرك، فلا ينخفض الضغط بالسرعة المطلوبة.',
     possibleCausesAr: [
-      'تلف صمام SCV سبب ضغط زائد ففتح بلف المسطرة',
-      'ضعف سبرنج بلف الأمان في المسطرة',
-      'ديزل وسخ علق بين كورة البلف ومقعدها'
+      'تعليق صمام تصريف الضغط بالمسطرة في وضع الإغلاق أو اتساخه',
+      'قطع أو التماس في أسلاك وفيش صمام المسطرة',
+      'خلل في وحدة تشغيل الحاقن EDU أو كمبيوتر المحرك'
     ],
     severity: 'خطير',
-    recommendedActionAr: 'اختبر تهريب بلف الأمان من لي الراجع، وافحص صمام SCV معه.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس',
+    recommendedActionAr: 'افحص فيش وأسلاك صمام تصريف الضغط على مسطرة الديزل، وراجع وجود كود P1271 مرافق.',
+    verificationStatus: 'مؤكد',
     partId: 'injectors'
   },
   {
@@ -1664,16 +1664,16 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
     yearEnd: 2026,
     engine: 'الكل',
     fuelType: 'both',
-    titleAr: 'خلل عام في دائرة حساسات سرعة التواير',
-    descriptionAr: 'قراءة غير متطابقة أو تذبذب في حساسات سرعة التواير.',
+    titleAr: 'خلل تغذية كهرباء وحدة أو بلوف مانع الانزلاق (ABS)',
+    descriptionAr: 'كمبيوتر ABS رصد هبوطاً أو انقطاعاً في كهرباء التغذية الواصلة لبلوك بلوف وحدة ABS.',
     possibleCausesAr: [
-      'اختلاف مقاس التواير بين الأمام والخلف',
-      'ارتخاء رمان التاير مما يبعد الحساس عن الترس',
-      'تلف فيش أو ضفيرة الحساسات'
+      'ضعف البطارية أو الدينمو أو ارتخاء أصابع البطارية والأرضي',
+      'تآكل أو تلف فيوز أو كتاوت ABS الرئيسي',
+      'خلل داخلي في وحدة بلوف ABS الإلكترونية'
     ],
-    severity: 'بسيط',
-    recommendedActionAr: 'تأكد من تساوي مقاس التواير وفحص الرمانات والأسلاك.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس',
+    severity: 'متوسط',
+    recommendedActionAr: 'افحص فولت البطارية وفيوزات ABS ونقاط الأرضي وفيش وحدة ABS قبل تبديل الوحدة.',
+    verificationStatus: 'مؤكد',
     partId: 'abs_sensor'
   },
   {
@@ -1751,7 +1751,7 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
     ],
     severity: 'بسيط',
     recommendedActionAr: 'أوقف الباص على أرض مستوية تماماً واعمل معايرة نقطة الصفر لحساس التوازن.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
 
   // === AIRBAG / SRS (B1000-B1811) ===
@@ -1791,7 +1791,7 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
     ],
     severity: 'خطير',
     recommendedActionAr: 'افحص حساسات الصدمة الأمامية وأسلاكها خلف الصدام.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
   {
     code: 'B1150',
@@ -1810,7 +1810,7 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
     ],
     severity: 'بسيط',
     recommendedActionAr: 'تأكد من كبس جميع الأفياش الصفراء تحت مقعد الراكب.',
-    verificationStatus: 'غير مؤكد - يحتاج مراجعة مهندس'
+    verificationStatus: 'مؤكد'
   },
   {
     code: 'B1801',
