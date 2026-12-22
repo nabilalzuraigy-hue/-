@@ -26,6 +26,7 @@ import { PrintReportData, PrintReportModal } from './components/PrintReportModal
 import { RegistrationScreen } from './components/RegistrationScreen';
 import { TrialExpiredModal } from './components/TrialExpiredModal';
 import { DeveloperAdminModal } from './components/DeveloperAdminModal';
+import { UserGuideIntro } from './components/UserGuideIntro';
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>('home');
@@ -48,6 +49,13 @@ export default function App() {
   const [licenseLoading, setLicenseLoading] = useState<boolean>(true);
   const [adminModalOpen, setAdminModalOpen] = useState<boolean>(false);
   const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [guideCompleted, setGuideCompleted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('dh_user_guide_seen_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const headerClicksRef = useRef(0);
   const headerClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -237,6 +245,32 @@ export default function App() {
   }
 
   if (!license || license.status === 'unregistered') {
+    if (!guideCompleted) {
+      return (
+        <>
+          <UserGuideIntro
+            onContinueToRegistration={() => {
+              try {
+                localStorage.setItem('dh_user_guide_seen_v1', '1');
+              } catch {
+                // ignore storage restriction
+              }
+              setGuideCompleted(true);
+            }}
+            onOpenAdminPanel={() => setAdminModalOpen(true)}
+          />
+          {adminModalOpen && (
+            <DeveloperAdminModal
+              adminToken={adminToken}
+              onSetAdminToken={setAdminToken}
+              onRefreshAppLicense={() => refreshLicense(license?.phone)}
+              onClose={() => setAdminModalOpen(false)}
+            />
+          )}
+        </>
+      );
+    }
+
     return (
       <>
         <RegistrationScreen
@@ -247,6 +281,7 @@ export default function App() {
           }
           onSuccess={handleLicenseSuccess}
           onOpenAdminPanel={() => setAdminModalOpen(true)}
+          onOpenGuide={() => setGuideCompleted(false)}
         />
         {adminModalOpen && (
           <DeveloperAdminModal

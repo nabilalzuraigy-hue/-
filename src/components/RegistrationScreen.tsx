@@ -11,6 +11,7 @@ interface Props {
   initialPhone?: string;
   onSuccess: (license: PublicLicenseStatus) => void;
   onOpenAdminPanel: () => void;
+  onOpenGuide?: () => void;
 }
 
 export const RegistrationScreen: React.FC<Props> = ({
@@ -18,6 +19,7 @@ export const RegistrationScreen: React.FC<Props> = ({
   initialPhone = '',
   onSuccess,
   onOpenAdminPanel,
+  onOpenGuide,
 }) => {
   const [ownerName, setOwnerName] = useState(initialOwnerName);
   const [phone, setPhone] = useState(initialPhone);
@@ -184,6 +186,16 @@ export const RegistrationScreen: React.FC<Props> = ({
           <br />
           للاشتراك السنوي التواصل واتس: <span className="font-mono-tech font-bold text-amber-400">773143897</span>
         </div>
+
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="w-full min-h-[44px] py-2 text-xs sm:text-sm font-bold text-amber-300 hover:text-amber-200 underline underline-offset-4 cursor-pointer"
+          >
+            عرض دليل المستخدم التوضيحي مرة ثانية
+          </button>
+        )}
       </div>
     </div>
   );
