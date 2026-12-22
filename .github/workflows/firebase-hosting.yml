@@ -17,10 +17,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Build application
         run: npm run build
@@ -36,11 +35,12 @@ jobs:
           projectId: hiace-doctor
 
       - name: Deploy Firestore Rules
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR != '' }}
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
         run: |
-          SA_FILE="${{ runner.temp }}/firebase-sa.json"
-          printf '%s' "$FIREBASE_SA" > "$SA_FILE"
-          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools deploy --only firestore:rules --project hiace-doctor --non-interactive
-          rm -f "$SA_FILE"
+          if [ -n "$FIREBASE_SA" ]; then
+            SA_FILE="${{ runner.temp }}/firebase-sa.json"
+            printf '%s' "$FIREBASE_SA" > "$SA_FILE"
+            GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools deploy --only firestore:rules --project hiace-doctor --non-interactive
+            rm -f "$SA_FILE"
+          fi
