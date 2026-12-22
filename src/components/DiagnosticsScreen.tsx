@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Brain,
   CheckCircle2,
+  FileText,
   Printer,
   Save,
   Search,
@@ -25,7 +26,7 @@ import { lookupDtcForBus } from '../data/dtcDatabase';
 import { findPartForCode } from '../data/partsImages';
 import { resolveBusBrandAndModel } from '../data/vehicleCatalog';
 import { askAiDifficultDiagnosis } from '../services/aiDiagnosticClient';
-import { PrintReportData } from './PrintReportModal';
+import { PrintReportData, createDemoA4Report } from './PrintReportModal';
 
 interface Props {
   bus: Bus | null;
@@ -241,6 +242,7 @@ export const DiagnosticsScreen: React.FC<Props> = ({
       fixedSummaryAr,
       aiUsed,
       manuallyVerified: Object.values(verifiedCodes).some(Boolean),
+      symptomsAr: symptomsAr.trim() || undefined,
     });
   };
 
@@ -283,6 +285,15 @@ export const DiagnosticsScreen: React.FC<Props> = ({
             >
               <Printer className="w-5 h-5 text-amber-400" />
               طباعة تقرير PDF
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenPrintReport(createDemoA4Report(workshopName, engineerName))}
+              className="flex items-center gap-2 min-h-[50px] px-4 py-3 bg-[#0B0F14] border border-amber-500/40 text-amber-300 font-bold text-sm rounded-lg hover:bg-amber-500/10 transition-colors cursor-pointer"
+            >
+              <FileText className="w-4 h-4 shrink-0" />
+              معاينة تقرير A4
             </button>
           </div>
         </div>

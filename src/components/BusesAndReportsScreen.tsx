@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Bell,
   CheckCircle2,
+  FileText,
   MessageCircle,
   Plus,
   Printer,
@@ -22,7 +23,7 @@ import {
   VehicleCategoryKey,
 } from '../types/hiace';
 import { VEHICLE_CATALOG, getVehicleMeta, resolveBusBrandAndModel } from '../data/vehicleCatalog';
-import { PrintReportData } from './PrintReportModal';
+import { PrintReportData, createDemoA4Report } from './PrintReportModal';
 import {
   buildReminderWhatsAppMessage,
   buildWhatsAppHref,
@@ -265,13 +266,24 @@ export const BusesAndReportsScreen: React.FC<Props> = ({
           </button>
         </div>
 
-        <button
-          onClick={() => setShowAddBus(!showAddBus)}
-          className="flex items-center gap-2 min-h-[48px] px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-500 cursor-pointer"
-        >
-          <Plus className="w-5 h-5" />
-          إضافة باص جديد
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => onOpenPrintReport(createDemoA4Report(workshopName, engineerName))}
+            className="flex items-center gap-2 min-h-[48px] px-4 py-2.5 bg-[#131A22] border border-amber-500/50 text-amber-300 font-bold text-sm rounded-lg hover:bg-amber-500/10 cursor-pointer"
+          >
+            <FileText className="w-4 h-4 shrink-0" />
+            معاينة تقرير جاهز للطباعة A4
+          </button>
+
+          <button
+            onClick={() => setShowAddBus(!showAddBus)}
+            className="flex items-center gap-2 min-h-[48px] px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-500 cursor-pointer"
+          >
+            <Plus className="w-5 h-5" />
+            إضافة باص جديد
+          </button>
+        </div>
       </div>
 
       {/* Add Bus Modal/Form */}
@@ -405,28 +417,37 @@ export const BusesAndReportsScreen: React.FC<Props> = ({
               <h2 className="text-xl font-extrabold text-slate-100">تقرير أداء الورشة الشهري</h2>
               <p className="text-sm text-slate-400">{workshopName}</p>
             </div>
-            <button
-              onClick={() =>
-                onOpenPrintReport({
-                  kind: 'performance',
-                  workshopName,
-                  engineerName,
-                  dateIso: new Date().toISOString(),
-                  totalInspections: monthlyInspections.length,
-                  repairs,
-                  returnedCount: workshopReturned,
-                  successRatePercent: workshopSuccessRate,
-                  totalCostYemeni: repairs.reduce((s, r) => s + r.costYemeni, 0),
-                  totalSavingsYemeni: repairs.reduce((s, r) => s + r.savingsYemeni, 0),
-                  monthlyInjectors: monthlyInjectors.length,
-                  monthlyDpfCleaned: monthlyDpf.length,
-                })
-              }
-              className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 text-slate-950 font-bold rounded-lg hover:bg-amber-400 cursor-pointer"
-            >
-              <Printer className="w-4 h-4" />
-              طباعة تقرير أداء PDF
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenPrintReport(createDemoA4Report(workshopName, engineerName))}
+                className="flex items-center gap-2 min-h-[44px] px-4 py-2.5 bg-[#0B0F14] border border-slate-700 text-slate-200 font-bold text-sm rounded-lg hover:border-amber-500/60 cursor-pointer"
+              >
+                <FileText className="w-4 h-4 text-amber-400" />
+                معاينة تقرير A4
+              </button>
+              <button
+                onClick={() =>
+                  onOpenPrintReport({
+                    kind: 'performance',
+                    workshopName,
+                    engineerName,
+                    dateIso: new Date().toISOString(),
+                    totalInspections: monthlyInspections.length,
+                    repairs,
+                    returnedCount: workshopReturned,
+                    successRatePercent: workshopSuccessRate,
+                    totalCostYemeni: repairs.reduce((s, r) => s + r.costYemeni, 0),
+                    monthlyInjectors: monthlyInjectors.length,
+                    monthlyDpfCleaned: monthlyDpf.length,
+                  })
+                }
+                className="flex items-center gap-2 min-h-[44px] px-5 py-2.5 bg-amber-500 text-slate-950 font-bold rounded-lg hover:bg-amber-400 cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                طباعة تقرير أداء PDF
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

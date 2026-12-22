@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
@@ -32,11 +33,14 @@ app.use((req, res, next) => {
     [
       'https://hiace-doctor.web.app',
       'https://hiace-doctor.firebaseapp.com',
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
       process.env.APP_URL || '',
     ]
       .map((u) => u.replace(/\/+$/, ''))
       .filter(Boolean)
   );
+  res.setHeader('Vary', 'Origin');
   if (origin && allowedOrigins.has(origin.replace(/\/+$/, ''))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
@@ -47,6 +51,17 @@ app.use((req, res, next) => {
     return;
   }
   next();
+});
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'hiace-doctor-api',
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    adminConfigured: isAdminConfigured(),
+    timestamp: new Date().toISOString(),
+    uptimeSec: Math.round(process.uptime()),
+  });
 });
 
 // === License & 15-Day Anti-Reset Trial Endpoints ===
@@ -275,6 +290,10 @@ app.post('/api/ai/diagnose', async (req, res) => {
   }
 });
 
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'NOT_FOUND', messageAr: 'المسار غير موجود' });
+});
+
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
@@ -286,9 +305,16 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    const indexHtml = path.join(distDir, 'index.html');
+    if (fs.existsSync(distDir)) {
+      app.use(express.static(distDir));
+    }
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      if (fs.existsSync(indexHtml)) {
+        res.sendFile(indexHtml);
+        return;
+      }
+      res.json({ ok: true, service: 'hiace-doctor-api', message: 'API server is running' });
     });
   }
 

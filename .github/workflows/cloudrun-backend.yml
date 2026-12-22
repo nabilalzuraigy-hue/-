@@ -1,11 +1,11 @@
-name: Deploy Backend API (Cloud Run with GEMINI_API_KEY)
+name: Deploy Backend API (Cloud Run Manual)
 
 on:
   workflow_dispatch:
 
 jobs:
   deploy_api:
-    if: ${{ secrets.GEMINI_API_KEY != '' && secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR != '' }}
+    if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -19,15 +19,40 @@ jobs:
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Deploy Express API to Cloud Run
         env:
           GEMINI_API_KEY_VAL: ${{ secrets.GEMINI_API_KEY }}
           ADMIN_PASSCODE_VAL: ${{ secrets.ADMIN_PASSCODE }}
           LICENSE_SALT_VAL: ${{ secrets.LICENSE_SECRET_SALT }}
         run: |
+          ENV_FILE="${{ runner.temp }}/cloudrun-env.json"
+          node -e '
+            const fs = require("fs");
+            const payload = {
+              NODE_ENV: "production",
+              APP_URL: "https://hiace-doctor.web.app"
+            };
+            if (process.env.GEMINI_API_KEY_VAL) payload.GEMINI_API_KEY = process.env.GEMINI_API_KEY_VAL;
+            if (process.env.ADMIN_PASSCODE_VAL) payload.ADMIN_PASSCODE = process.env.ADMIN_PASSCODE_VAL;
+            if (process.env.LICENSE_SALT_VAL) payload.LICENSE_SECRET_SALT = process.env.LICENSE_SALT_VAL;
+            fs.writeFileSync(process.argv[1], JSON.stringify(payload, null, 2));
+          ' "$ENV_FILE"
           gcloud run deploy hiace-doctor-api \
             --source . \
             --project hiace-doctor \
             --region europe-west1 \
+            --port 3000 \
             --allow-unauthenticated \
-            --set-env-vars "NODE_ENV=production,APP_URL=https://hiace-doctor.web.app,GEMINI_API_KEY=${GEMINI_API_KEY_VAL},ADMIN_PASSCODE=${ADMIN_PASSCODE_VAL},LICENSE_SECRET_SALT=${LICENSE_SALT_VAL}"
+            --env-vars-file "$ENV_FILE"
+          rm -f "$ENV_FILE"
+
+      - name: Verify /api/health
+        run: |
+          URL=$(gcloud run services describe hiace-doctor-api --project hiace-doctor --region europe-west1 --format='value(status.url)')
+          echo "Deployed API URL: ${URL}"
+          curl -fsS --retry 3 --retry-delay 5 "${URL}/api/health"

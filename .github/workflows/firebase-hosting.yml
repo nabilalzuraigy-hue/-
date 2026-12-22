@@ -1,4 +1,4 @@
-name: Deploy to Firebase Hosting (hiace-doctor.web.app)
+name: Deploy Backend & Firebase Hosting (hiace-doctor.web.app)
 
 on:
   push:
@@ -7,7 +7,89 @@ on:
   workflow_dispatch:
 
 jobs:
-  build_and_deploy:
+  deploy_backend:
+    name: Deploy Express API (Cloud Run)
+    runs-on: ubuntu-latest
+    outputs:
+      api_url: ${{ steps.backend_url.outputs.api_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Service Account Secret
+        id: check_sa
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then
+            echo "has_sa=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR is empty. Skipping Cloud Run backend deploy."
+          else
+            echo "has_sa=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Authenticate to Google Cloud
+        if: steps.check_sa.outputs.has_sa == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
+
+      - name: Set up Cloud SDK
+        if: steps.check_sa.outputs.has_sa == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Setup Node.js for Env File Serialization
+        if: steps.check_sa.outputs.has_sa == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Deploy Express API to Cloud Run
+        if: steps.check_sa.outputs.has_sa == 'true'
+        id: deploy_api
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY_VAL: ${{ secrets.GEMINI_API_KEY }}
+          ADMIN_PASSCODE_VAL: ${{ secrets.ADMIN_PASSCODE }}
+          LICENSE_SALT_VAL: ${{ secrets.LICENSE_SECRET_SALT }}
+        run: |
+          ENV_FILE="${{ runner.temp }}/cloudrun-env.json"
+          node -e '
+            const fs = require("fs");
+            const payload = {
+              NODE_ENV: "production",
+              APP_URL: "https://hiace-doctor.web.app"
+            };
+            if (process.env.GEMINI_API_KEY_VAL) payload.GEMINI_API_KEY = process.env.GEMINI_API_KEY_VAL;
+            if (process.env.ADMIN_PASSCODE_VAL) payload.ADMIN_PASSCODE = process.env.ADMIN_PASSCODE_VAL;
+            if (process.env.LICENSE_SALT_VAL) payload.LICENSE_SECRET_SALT = process.env.LICENSE_SALT_VAL;
+            fs.writeFileSync(process.argv[1], JSON.stringify(payload, null, 2));
+          ' "$ENV_FILE"
+          gcloud run deploy hiace-doctor-api \
+            --source . \
+            --project hiace-doctor \
+            --region europe-west1 \
+            --port 3000 \
+            --allow-unauthenticated \
+            --env-vars-file "$ENV_FILE"
+          rm -f "$ENV_FILE"
+
+      - name: Resolve Backend URL & Verify /api/health
+        if: steps.check_sa.outputs.has_sa == 'true' && steps.deploy_api.outcome == 'success'
+        id: backend_url
+        continue-on-error: true
+        run: |
+          URL=$(gcloud run services describe hiace-doctor-api --project hiace-doctor --region europe-west1 --format='value(status.url)')
+          echo "api_url=${URL}" >> "$GITHUB_OUTPUT"
+          if [ -n "$URL" ]; then
+            echo "Checking ${URL}/api/health"
+            curl -fsS --retry 3 --retry-delay 5 "${URL}/api/health"
+          fi
+
+  deploy_hosting:
+    name: Build & Deploy hiace-doctor.web.app
+    needs: deploy_backend
+    if: ${{ always() && needs.deploy_backend.result != 'cancelled' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,10 +103,22 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Typecheck application
+        run: npm run lint
+
       - name: Build application
         run: npm run build
         env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
+          VITE_API_BASE_URL: ${{ needs.deploy_backend.outputs.api_url || vars.VITE_API_BASE_URL || '' }}
+
+      - name: Verify Service Account Secret
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR secret in GitHub repository settings."
+            exit 1
+          fi
 
       - name: Deploy Hosting to hiace-doctor.web.app
         uses: FirebaseExtended/action-hosting-deploy@v0
@@ -38,9 +132,11 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
         run: |
-          if [ -n "$FIREBASE_SA" ]; then
-            SA_FILE="${{ runner.temp }}/firebase-sa.json"
-            printf '%s' "$FIREBASE_SA" > "$SA_FILE"
-            GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools deploy --only firestore:rules --project hiace-doctor --non-interactive
-            rm -f "$SA_FILE"
-          fi
+          SA_FILE="${{ runner.temp }}/firebase-sa.json"
+          printf '%s' "$FIREBASE_SA" > "$SA_FILE"
+          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools deploy --only firestore:rules --project hiace-doctor --non-interactive
+          rm -f "$SA_FILE"
+
+      - name: Verify Live Site https://hiace-doctor.web.app
+        run: |
+          curl -fsS --retry 3 --retry-delay 5 -o /dev/null -w "Live Status: %{http_code}\n" https://hiace-doctor.web.app/

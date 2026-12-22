@@ -316,7 +316,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col" dir="rtl">
+    <div
+      className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col print:block print:min-h-0 print:bg-white print:text-slate-900"
+      dir="rtl"
+    >
       {/* Top Bar Contract: 3 clean zones */}
       <header className="no-print sticky top-0 z-30 bg-[#0B0F14]/95 backdrop-blur-md border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
