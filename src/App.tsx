@@ -1,12 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
-import { Plug, ChevronRight } from 'lucide-react';
+import { Plug, ChevronRight, Wrench } from 'lucide-react';
 import { Bus, ConnectionStatusInfo, EngineType, VehicleCategoryKey } from './types/hiace';
 import { auth, googleProvider, testConnection } from './services/firebaseClient';
 import { silentStorage, WorkshopSnapshot } from './services/silentStorage';
 import { autoConnectManager } from './services/autoConnect';
 import { IObdAdapter } from './services/obdAdapter';
 import { getVehicleMeta, resolveBusBrandAndModel, resolveVehicleKeyFromBus } from './data/vehicleCatalog';
+import {
+  fetchLicenseStatus,
+  getCachedLicense,
+  PublicLicenseStatus,
+} from './services/licenseClient';
 import { HomeScreen, ScreenId } from './components/HomeScreen';
 import { DiagnosticsScreen } from './components/DiagnosticsScreen';
 import { LiveDataScreen } from './components/LiveDataScreen';
@@ -18,6 +23,9 @@ import { WhatToBuyScreen } from './components/WhatToBuyScreen';
 import { SettingsAndVerificationScreen } from './components/SettingsAndVerificationScreen';
 import { AdapterModal } from './components/AdapterModal';
 import { PrintReportData, PrintReportModal } from './components/PrintReportModal';
+import { RegistrationScreen } from './components/RegistrationScreen';
+import { TrialExpiredModal } from './components/TrialExpiredModal';
+import { DeveloperAdminModal } from './components/DeveloperAdminModal';
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>('home');
@@ -36,10 +44,27 @@ export default function App() {
   const [batteryVoltage, setBatteryVoltage] = useState(0);
   const [adapterModalOpen, setAdapterModalOpen] = useState(false);
   const [printReport, setPrintReport] = useState<PrintReportData | null>(null);
+  const [license, setLicense] = useState<PublicLicenseStatus | null>(() => getCachedLicense());
+  const [licenseLoading, setLicenseLoading] = useState<boolean>(true);
+  const [adminModalOpen, setAdminModalOpen] = useState<boolean>(false);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
 
-  // Initial silent load + Firebase Auth + background sync + auto-connect
+  const headerClicksRef = useRef(0);
+  const headerClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const refreshLicense = async (phoneHint?: string) => {
+    try {
+      const status = await fetchLicenseStatus(phoneHint);
+      setLicense(status);
+    } finally {
+      setLicenseLoading(false);
+    }
+  };
+
+  // Initial silent load + Firebase Auth + background sync + auto-connect + license check
   useEffect(() => {
     void testConnection();
+    void refreshLicense();
     silentStorage.startSilentBackgroundSync();
 
     const load = async () => {
@@ -178,11 +203,80 @@ export default function App() {
     await signOut(auth);
   };
 
-  if (!snapshot) {
+  const handleLicenseSuccess = (next: PublicLicenseStatus) => {
+    setLicense(next);
+    if (snapshot && next.ownerName && snapshot.profile.engineerName === 'المهندس أبو محمد') {
+      void silentStorage.saveProfile({
+        workshopName: snapshot.profile.workshopName,
+        engineerName: next.ownerName,
+        autoConnectEnabled: snapshot.profile.autoConnectEnabled,
+      });
+    }
+  };
+
+  const handleHeaderIconClick = () => {
+    setScreen('home');
+    headerClicksRef.current += 1;
+    if (headerClickTimerRef.current) clearTimeout(headerClickTimerRef.current);
+    if (headerClicksRef.current >= 5) {
+      headerClicksRef.current = 0;
+      setAdminModalOpen(true);
+      return;
+    }
+    headerClickTimerRef.current = setTimeout(() => {
+      headerClicksRef.current = 0;
+    }, 3000);
+  };
+
+  if (!snapshot || (licenseLoading && !license)) {
     return (
       <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex items-center justify-center" dir="rtl">
         <div className="text-lg font-bold text-amber-400">دكتور هايس...</div>
       </div>
+    );
+  }
+
+  if (!license || license.status === 'unregistered') {
+    return (
+      <>
+        <RegistrationScreen
+          initialOwnerName={
+            snapshot.profile.engineerName !== 'المهندس أبو محمد'
+              ? snapshot.profile.engineerName
+              : ''
+          }
+          onSuccess={handleLicenseSuccess}
+          onOpenAdminPanel={() => setAdminModalOpen(true)}
+        />
+        {adminModalOpen && (
+          <DeveloperAdminModal
+            adminToken={adminToken}
+            onSetAdminToken={setAdminToken}
+            onRefreshAppLicense={() => refreshLicense(license?.phone)}
+            onClose={() => setAdminModalOpen(false)}
+          />
+        )}
+      </>
+    );
+  }
+
+  if (license.status === 'expired') {
+    return (
+      <>
+        <TrialExpiredModal
+          license={license}
+          onActivated={handleLicenseSuccess}
+          onOpenAdminPanel={() => setAdminModalOpen(true)}
+        />
+        {adminModalOpen && (
+          <DeveloperAdminModal
+            adminToken={adminToken}
+            onSetAdminToken={setAdminToken}
+            onRefreshAppLicense={() => refreshLicense(license.phone)}
+            onClose={() => setAdminModalOpen(false)}
+          />
+        )}
+      </>
     );
   }
 
@@ -191,12 +285,14 @@ export default function App() {
       {/* Top Bar Contract: 3 clean zones */}
       <header className="no-print sticky top-0 z-30 bg-[#0B0F14]/95 backdrop-blur-md border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line brand wordmark */}
+          {/* Zone 1: Single-line brand wordmark with repair icon (5 taps -> Developer Admin Panel) */}
           <button
-            onClick={() => setScreen('home')}
-            className="text-xl font-extrabold tracking-tight text-amber-400 whitespace-nowrap shrink-0 cursor-pointer"
+            type="button"
+            onClick={handleHeaderIconClick}
+            className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-amber-400 whitespace-nowrap shrink-0 cursor-pointer select-none"
           >
-            دكتور هايس
+            <Wrench className="w-5 h-5 text-amber-400 shrink-0" />
+            <span>دكتور هايس</span>
           </button>
 
           {/* Zone 2: Concise single-line nav links */}
@@ -443,6 +539,8 @@ export default function App() {
             engineerName={snapshot.profile.engineerName}
             autoConnectEnabled={snapshot.profile.autoConnectEnabled}
             firebaseUser={firebaseUser}
+            license={license}
+            onUpdateLicense={handleLicenseSuccess}
             onSaveProfile={async (workshopName, engineerName, autoConnect) => {
               autoConnectManager.setEnabled(autoConnect);
               await silentStorage.saveProfile({
@@ -490,6 +588,15 @@ export default function App() {
 
       {printReport && (
         <PrintReportModal report={printReport} onClose={() => setPrintReport(null)} />
+      )}
+
+      {adminModalOpen && (
+        <DeveloperAdminModal
+          adminToken={adminToken}
+          onSetAdminToken={setAdminToken}
+          onRefreshAppLicense={() => refreshLicense(license?.phone)}
+          onClose={() => setAdminModalOpen(false)}
+        />
       )}
     </div>
   );

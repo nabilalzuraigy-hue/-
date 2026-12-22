@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
-import { ShieldCheck, UserCheck } from 'lucide-react';
+import { KeyRound, MessageCircle, ShieldCheck, UserCheck } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { getDtcAuditStats, getPerVehicleAuditStats } from '../data/dtcDatabase';
 import { getPidAuditStats } from '../services/toyotaCommands';
 import { HIACE_PARTS_IMAGES } from '../data/partsImages';
+import { PublicLicenseStatus, activateLicenseCode } from '../services/licenseClient';
 
 interface Props {
   workshopName: string;
   engineerName: string;
   autoConnectEnabled: boolean;
   firebaseUser: User | null;
+  license?: PublicLicenseStatus | null;
+  onUpdateLicense?: (next: PublicLicenseStatus) => void;
   onSaveProfile: (workshopName: string, engineerName: string, autoConnectEnabled: boolean) => Promise<void>;
   onGoogleSignIn: () => Promise<void>;
   onGoogleSignOut: () => Promise<void>;
@@ -20,6 +23,8 @@ export const SettingsAndVerificationScreen: React.FC<Props> = ({
   engineerName,
   autoConnectEnabled,
   firebaseUser,
+  license,
+  onUpdateLicense,
   onSaveProfile,
   onGoogleSignIn,
   onGoogleSignOut,
@@ -27,6 +32,10 @@ export const SettingsAndVerificationScreen: React.FC<Props> = ({
   const [wName, setWName] = useState(workshopName);
   const [eName, setEName] = useState(engineerName);
   const [savedNotice, setSavedNotice] = useState('');
+  const [activationCode, setActivationCode] = useState('');
+  const [activating, setActivating] = useState(false);
+  const [licenseError, setLicenseError] = useState('');
+  const [licenseSuccess, setLicenseSuccess] = useState('');
 
   const dtcStats = getDtcAuditStats();
   const perVehicleStats = getPerVehicleAuditStats();
@@ -39,9 +48,106 @@ export const SettingsAndVerificationScreen: React.FC<Props> = ({
     setSavedNotice('تم حفظ بيانات الورشة.');
   };
 
+  const handleActivate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!license?.phone || !activationCode.trim()) {
+      setLicenseError('أدخل كود التفعيل السنوي أولاً');
+      return;
+    }
+    setLicenseError('');
+    setLicenseSuccess('');
+    setActivating(true);
+    try {
+      const next = await activateLicenseCode(
+        license.ownerName || eName || workshopName,
+        license.phone,
+        activationCode.trim()
+      );
+      setActivationCode('');
+      setLicenseSuccess('تم تفعيل الاشتراك السنوي بنجاح');
+      onUpdateLicense?.(next);
+    } catch (err) {
+      setLicenseError(err instanceof Error ? err.message : 'كود التفعيل غير صحيح');
+    } finally {
+      setActivating(false);
+    }
+  };
+
+  const adminWa = license?.adminWhatsapp || '773143897';
+  const waHref = `https://wa.me/967${adminWa}?text=${encodeURIComponent(
+    `السلام عليكم، أريد تفعيل اشتراكي السنوي في تطبيق دكتور هايس.\nالاسم: ${license?.ownerName || eName}\nرقم التلفون: ${license?.phone || ''}`
+  )}`;
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-extrabold text-slate-100">إعدادات الورشة وجدول التحقق</h1>
+
+      {license && (
+        <section className="bg-[#131A22] border border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-amber-400" />
+              <h2 className="text-lg font-bold text-slate-100">حالة الاشتراك والترخيص</h2>
+            </div>
+            <span
+              className={`px-3 py-1 rounded-lg text-xs font-extrabold ${
+                license.status === 'active'
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+              }`}
+            >
+              {license.status === 'active'
+                ? `اشتراك سنوي مفعل · متبقي ${license.daysRemaining} يوم`
+                : `فترة مجانية · متبقي ${license.daysRemaining} يوم`}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div className="bg-[#0B0F14] border border-slate-800 rounded-lg px-4 py-3">
+              <div className="text-xs text-slate-400">اسم صاحب الورشة</div>
+              <div className="font-bold text-slate-100 mt-0.5">{license.ownerName || eName}</div>
+            </div>
+            <div className="bg-[#0B0F14] border border-slate-800 rounded-lg px-4 py-3">
+              <div className="text-xs text-slate-400">رقم التلفون المسجل</div>
+              <div className="font-bold text-slate-100 font-mono-tech mt-0.5" dir="ltr">
+                {license.phone || 'غير مسجل'}
+              </div>
+            </div>
+          </div>
+
+          {license.status !== 'active' && (
+            <form onSubmit={handleActivate} className="space-y-3 pt-1">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input
+                  value={activationCode}
+                  onChange={(e) => setActivationCode(e.target.value)}
+                  placeholder="حقل إدخال الكود هنا..."
+                  dir="ltr"
+                  className="flex-1 bg-[#0B0F14] border border-slate-700 rounded-lg px-4 py-2.5 text-sm font-mono-tech text-slate-100 placeholder:text-slate-500"
+                />
+                <button
+                  type="submit"
+                  disabled={activating}
+                  className="px-5 py-2.5 bg-amber-500 text-slate-950 font-extrabold text-sm rounded-lg hover:bg-amber-400 disabled:opacity-60 cursor-pointer shrink-0"
+                >
+                  {activating ? 'جاري التفعيل...' : 'تفعيل الاشتراك السنوي'}
+                </button>
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white font-bold text-sm rounded-lg hover:bg-emerald-500 shrink-0"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  واتساب {adminWa}
+                </a>
+              </div>
+              {licenseError && <div className="text-sm text-rose-400 font-semibold">{licenseError}</div>}
+              {licenseSuccess && <div className="text-sm text-emerald-400 font-semibold">{licenseSuccess}</div>}
+            </form>
+          )}
+        </section>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Workshop Info */}

@@ -3,6 +3,21 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import {
+  ADMIN_WHATSAPP_NUMBER,
+  activateAnnualCode,
+  adminUpdateLicenseAction,
+  checkLicenseStatus,
+  claimInitialAdminPasscode,
+  generateActivationCodeForCustomer,
+  isAdminConfigured,
+  isValidFingerprint,
+  issueAdminBearerToken,
+  listAllLicensesForAdmin,
+  startOrResumeTrial,
+  verifyAdminBearerToken,
+  verifyAdminPasscode,
+} from './serverLicenseStore';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,6 +25,132 @@ const __dirname = path.dirname(__filename);
 const PORT = 3000;
 const app = express();
 app.use(express.json({ limit: '1mb' }));
+
+// === License & 15-Day Anti-Reset Trial Endpoints ===
+app.post('/api/license/status', (req, res) => {
+  const { deviceFingerprint, phone } = req.body || {};
+  if (!isValidFingerprint(deviceFingerprint)) {
+    res.status(400).json({ error: 'INVALID_FINGERPRINT', messageAr: 'بصمة الجهاز غير صالحة' });
+    return;
+  }
+  const cleanPhone = typeof phone === 'string' ? phone : undefined;
+  res.json(checkLicenseStatus(deviceFingerprint.trim(), cleanPhone));
+});
+
+app.post('/api/license/start-trial', (req, res) => {
+  const { ownerName, phone, deviceFingerprint } = req.body || {};
+  if (typeof ownerName !== 'string' || typeof phone !== 'string' || !isValidFingerprint(deviceFingerprint)) {
+    res.status(400).json({ error: 'INVALID_INPUT', messageAr: 'أدخل اسم صاحب الورشة ورقم التلفون بشكل صحيح' });
+    return;
+  }
+  const result = startOrResumeTrial(ownerName, phone, deviceFingerprint.trim());
+  if (!result.ok) {
+    res.status(400).json({ error: 'TRIAL_FAILED', messageAr: result.error });
+    return;
+  }
+  res.json(result.license);
+});
+
+app.post('/api/license/activate', (req, res) => {
+  const { ownerName, phone, deviceFingerprint, activationCode } = req.body || {};
+  if (
+    typeof ownerName !== 'string' ||
+    typeof phone !== 'string' ||
+    typeof activationCode !== 'string' ||
+    !isValidFingerprint(deviceFingerprint)
+  ) {
+    res.status(400).json({ error: 'INVALID_INPUT', messageAr: 'أدخل الاسم ورقم التلفون وكود التفعيل بشكل صحيح' });
+    return;
+  }
+  const result = activateAnnualCode(ownerName, phone, deviceFingerprint.trim(), activationCode);
+  if (!result.ok) {
+    res.status(400).json({ error: 'INVALID_CODE', messageAr: result.error });
+    return;
+  }
+  res.json(result.license);
+});
+
+// === Developer Admin Panel Endpoints ===
+app.get('/api/admin/status', (req, res) => {
+  res.json({
+    configured: isAdminConfigured(),
+    authenticated: verifyAdminBearerToken(req.headers.authorization),
+    adminWhatsapp: ADMIN_WHATSAPP_NUMBER,
+  });
+});
+
+app.post('/api/admin/claim', (req, res) => {
+  const { passcode } = req.body || {};
+  if (typeof passcode !== 'string') {
+    res.status(400).json({ error: 'INVALID_PASSCODE', messageAr: 'أدخل كلمة المرور' });
+    return;
+  }
+  const claimed = claimInitialAdminPasscode(passcode);
+  if (!claimed.ok) {
+    res.status(400).json({ error: 'CLAIM_REJECTED', messageAr: claimed.error });
+    return;
+  }
+  const token = issueAdminBearerToken();
+  res.json({ ok: true, token });
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const { passcode } = req.body || {};
+  if (typeof passcode !== 'string' || !verifyAdminPasscode(passcode)) {
+    res.status(401).json({ error: 'UNAUTHORIZED', messageAr: 'كلمة مرور الأدمن غير صحيحة' });
+    return;
+  }
+  const token = issueAdminBearerToken();
+  res.json({ ok: true, token });
+});
+
+app.get('/api/admin/licenses', (req, res) => {
+  if (!verifyAdminBearerToken(req.headers.authorization)) {
+    res.status(401).json({ error: 'UNAUTHORIZED', messageAr: 'يلزم تسجيل دخول الأدمن' });
+    return;
+  }
+  res.json(listAllLicensesForAdmin());
+});
+
+app.post('/api/admin/generate-code', (req, res) => {
+  if (!verifyAdminBearerToken(req.headers.authorization)) {
+    res.status(401).json({ error: 'UNAUTHORIZED', messageAr: 'يلزم تسجيل دخول الأدمن' });
+    return;
+  }
+  const { phone, durationDays, note } = req.body || {};
+  if (typeof phone !== 'string') {
+    res.status(400).json({ error: 'INVALID_PHONE', messageAr: 'رقم التلفون مطلوب' });
+    return;
+  }
+  const result = generateActivationCodeForCustomer(
+    phone,
+    typeof durationDays === 'number' ? durationDays : 365,
+    typeof note === 'string' ? note : undefined
+  );
+  if (!result.ok) {
+    res.status(400).json({ error: 'GENERATE_FAILED', messageAr: result.error });
+    return;
+  }
+  res.json(result);
+});
+
+app.post('/api/admin/update-license', (req, res) => {
+  if (!verifyAdminBearerToken(req.headers.authorization)) {
+    res.status(401).json({ error: 'UNAUTHORIZED', messageAr: 'يلزم تسجيل دخول الأدمن' });
+    return;
+  }
+  const { recordId, action } = req.body || {};
+  if (typeof recordId !== 'string' || (action !== 'expire_now' && action !== 'grant_year')) {
+    res.status(400).json({ error: 'INVALID_INPUT', messageAr: 'بيانات غير صالحة' });
+    return;
+  }
+  const result = adminUpdateLicenseAction(recordId, action);
+  if (!result.ok) {
+    res.status(404).json({ error: 'NOT_FOUND', messageAr: result.error });
+    return;
+  }
+  res.json({ ok: true });
+});
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
