@@ -53,7 +53,7 @@ jobs:
           ADMIN_PASSCODE_VAL: ${{ secrets.ADMIN_PASSCODE }}
           LICENSE_SALT_VAL: ${{ secrets.LICENSE_SECRET_SALT }}
         run: |
-          ENV_FILE="${{ runner.temp }}/cloudrun-env.json"
+          ENV_FILE="${{ runner.temp }}/cloudrun-env.yaml"
           trap 'rm -f "$ENV_FILE"' EXIT
           node -e '
             const fs = require("fs");
@@ -64,7 +64,11 @@ jobs:
             if (process.env.GEMINI_API_KEY_VAL) payload.GEMINI_API_KEY = process.env.GEMINI_API_KEY_VAL;
             if (process.env.ADMIN_PASSCODE_VAL) payload.ADMIN_PASSCODE = process.env.ADMIN_PASSCODE_VAL;
             if (process.env.LICENSE_SALT_VAL) payload.LICENSE_SECRET_SALT = process.env.LICENSE_SALT_VAL;
-            fs.writeFileSync(process.argv[1], JSON.stringify(payload, null, 2));
+            const yaml = Object.entries(payload)
+              .map(([k, v]) => `${k}: ${JSON.stringify(String(v))}`)
+              .join("\n") + "\n";
+            fs.writeFileSync(process.argv[1], yaml);
+            console.log("Cloud Run env keys configured:", Object.keys(payload).join(", "));
           ' "$ENV_FILE"
           gcloud run deploy hiace-doctor-api \
             --source . \
@@ -72,23 +76,26 @@ jobs:
             --region europe-west1 \
             --port 3000 \
             --allow-unauthenticated \
+            --quiet \
             --env-vars-file "$ENV_FILE"
 
       - name: Surface Backend Deploy Warning if Failed
         if: steps.check_sa.outputs.has_sa == 'true' && steps.deploy_api.outcome == 'failure'
         run: |
-          echo "::warning::Cloud Run backend deploy failed (check Cloud Run API / IAM roles on service account). Proceeding to deploy Firebase Hosting."
+          echo "::warning::Cloud Run backend deploy failed. Enable Cloud Run Admin, Cloud Build, and Artifact Registry APIs on project hiace-doctor and grant the service account roles/run.admin, roles/cloudbuild.builds.editor, roles/artifactregistry.writer, and roles/iam.serviceAccountUser."
 
       - name: Resolve Backend URL & Verify /api/health
-        if: steps.check_sa.outputs.has_sa == 'true' && steps.deploy_api.outcome == 'success'
+        if: steps.check_sa.outputs.has_sa == 'true'
         id: backend_url
         continue-on-error: true
         run: |
-          URL=$(gcloud run services describe hiace-doctor-api --project hiace-doctor --region europe-west1 --format='value(status.url)')
-          echo "api_url=${URL}" >> "$GITHUB_OUTPUT"
+          URL=$(gcloud run services describe hiace-doctor-api --project hiace-doctor --region europe-west1 --format='value(status.url)' 2>/dev/null || true)
           if [ -n "$URL" ]; then
+            echo "api_url=${URL}" >> "$GITHUB_OUTPUT"
             echo "Checking ${URL}/api/health"
             curl -fsS --retry 3 --retry-delay 5 "${URL}/api/health"
+          else
+            echo "::warning::Could not resolve hiace-doctor-api URL yet; hiace-doctor.web.app will build without VITE_API_BASE_URL."
           fi
 
   deploy_hosting:

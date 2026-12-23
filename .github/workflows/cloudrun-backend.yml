@@ -30,7 +30,8 @@ jobs:
           ADMIN_PASSCODE_VAL: ${{ secrets.ADMIN_PASSCODE }}
           LICENSE_SALT_VAL: ${{ secrets.LICENSE_SECRET_SALT }}
         run: |
-          ENV_FILE="${{ runner.temp }}/cloudrun-env.json"
+          ENV_FILE="${{ runner.temp }}/cloudrun-env.yaml"
+          trap 'rm -f "$ENV_FILE"' EXIT
           node -e '
             const fs = require("fs");
             const payload = {
@@ -40,7 +41,11 @@ jobs:
             if (process.env.GEMINI_API_KEY_VAL) payload.GEMINI_API_KEY = process.env.GEMINI_API_KEY_VAL;
             if (process.env.ADMIN_PASSCODE_VAL) payload.ADMIN_PASSCODE = process.env.ADMIN_PASSCODE_VAL;
             if (process.env.LICENSE_SALT_VAL) payload.LICENSE_SECRET_SALT = process.env.LICENSE_SALT_VAL;
-            fs.writeFileSync(process.argv[1], JSON.stringify(payload, null, 2));
+            const yaml = Object.entries(payload)
+              .map(([k, v]) => `${k}: ${JSON.stringify(String(v))}`)
+              .join("\n") + "\n";
+            fs.writeFileSync(process.argv[1], yaml);
+            console.log("Cloud Run env keys configured:", Object.keys(payload).join(", "));
           ' "$ENV_FILE"
           gcloud run deploy hiace-doctor-api \
             --source . \
@@ -48,8 +53,8 @@ jobs:
             --region europe-west1 \
             --port 3000 \
             --allow-unauthenticated \
+            --quiet \
             --env-vars-file "$ENV_FILE"
-          rm -f "$ENV_FILE"
 
       - name: Verify /api/health
         run: |
