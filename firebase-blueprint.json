@@ -174,6 +174,43 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "deviceName", "transport", "adapterKind", "recordedAt", "createdAt"]
+    },
+    "ActivationCode": {
+      "title": "ActivationCode",
+      "description": "One-time annual activation code issued by the developer admin for a specific workshop phone number",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 17, "maxLength": 17, "pattern": "^DH-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$" },
+        "normalizedPhone": { "type": "string", "minLength": 7, "maxLength": 15, "pattern": "^[0-9]{7,15}$" },
+        "durationDays": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["unused", "used"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "usedAt": { "type": "string", "format": "date-time" },
+        "usedByFingerprint": { "type": "string", "minLength": 16, "maxLength": 128 }
+      },
+      "required": ["code", "normalizedPhone", "durationDays", "status", "createdBy", "createdAt"]
+    },
+    "LicenseRecord": {
+      "title": "LicenseRecord",
+      "description": "Workshop trial or annual subscription record managed by the developer admin",
+      "type": "object",
+      "properties": {
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "normalizedPhone": { "type": "string", "minLength": 7, "maxLength": 15, "pattern": "^[0-9]{7,15}$" },
+        "fingerprint": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "trialStartedAt": { "type": "integer" },
+        "trialEndsAt": { "type": "integer" },
+        "activatedAt": { "type": "integer" },
+        "subscriptionEndsAt": { "type": "integer" },
+        "activationCode": { "type": "string", "maxLength": 24 },
+        "status": { "type": "string", "enum": ["trial", "active", "expired"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerName", "phone", "normalizedPhone", "fingerprint", "trialStartedAt", "trialEndsAt", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -212,6 +249,14 @@
     "/users/{userId}/pairedDevices/{deviceId}": {
       "schema": { "$ref": "#/entities/PairedDevice" },
       "description": "Saved OBD adapters paired by the engineer"
+    },
+    "/activationCodes/{code}": {
+      "schema": { "$ref": "#/entities/ActivationCode" },
+      "description": "One-time annual activation codes issued by developer admin"
+    },
+    "/licenseRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/LicenseRecord" },
+      "description": "Registered workshop trials and active subscriptions (admin-readable)"
     }
   }
 }

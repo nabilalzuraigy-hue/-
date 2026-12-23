@@ -279,5 +279,83 @@ service cloud.firestore {
         allow delete: if false;
       }
     }
+
+    function isDeveloperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'nabilalzuraigy@gmail.com';
+    }
+
+    function isValidActivationCodeId(code) {
+      return code is string && code.size() == 17 && code.matches('^DH-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$');
+    }
+
+    function isValidActivationCode(data, code) {
+      return data.keys().hasAll(['code', 'normalizedPhone', 'durationDays', 'status', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['code', 'normalizedPhone', 'durationDays', 'note', 'status', 'createdBy', 'createdAt', 'usedAt', 'usedByFingerprint'])
+        && data.code == code
+        && isValidActivationCodeId(data.code)
+        && data.normalizedPhone is string && data.normalizedPhone.size() >= 7 && data.normalizedPhone.size() <= 15 && data.normalizedPhone.matches('^[0-9]{7,15}$')
+        && data.durationDays is int && data.durationDays >= 1 && data.durationDays <= 1825
+        && (!('note' in data) || (data.note is string && data.note.size() <= 100))
+        && data.status in ['unused', 'used']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && (!('usedAt' in data) || data.usedAt is timestamp)
+        && (!('usedByFingerprint' in data) || (data.usedByFingerprint is string && data.usedByFingerprint.size() >= 16 && data.usedByFingerprint.size() <= 128));
+    }
+
+    function isValidLicenseRecord(data) {
+      return data.keys().hasAll(['ownerName', 'phone', 'normalizedPhone', 'fingerprint', 'trialStartedAt', 'trialEndsAt', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerName', 'phone', 'normalizedPhone', 'fingerprint', 'trialStartedAt', 'trialEndsAt', 'activatedAt', 'subscriptionEndsAt', 'activationCode', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30
+        && data.normalizedPhone is string && data.normalizedPhone.size() >= 7 && data.normalizedPhone.size() <= 15 && data.normalizedPhone.matches('^[0-9]{7,15}$')
+        && data.fingerprint is string && data.fingerprint.size() >= 16 && data.fingerprint.size() <= 128
+        && data.trialStartedAt is int && data.trialStartedAt > 0
+        && data.trialEndsAt is int && data.trialEndsAt > 0
+        && (!('activatedAt' in data) || (data.activatedAt is int && data.activatedAt > 0))
+        && (!('subscriptionEndsAt' in data) || (data.subscriptionEndsAt is int && data.subscriptionEndsAt > 0))
+        && (!('activationCode' in data) || (data.activationCode is string && data.activationCode.size() <= 24))
+        && data.status in ['trial', 'active', 'expired']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /activationCodes/{code} {
+      // Exact high-entropy code lookup for customer redemption; listing is strictly developer-admin only
+      allow get: if isValidActivationCodeId(code);
+      allow list: if isDeveloperAdmin();
+      allow create: if isValidActivationCodeId(code) && isDeveloperAdmin() && isValidActivationCode(incoming(), code)
+        && incoming().createdBy == request.auth.uid
+        && incoming().status == 'unused'
+        && incoming().createdAt == request.time;
+      allow update: if isValidActivationCodeId(code) && isValidActivationCode(incoming(), code)
+        && incoming().code == existing().code
+        && incoming().normalizedPhone == existing().normalizedPhone
+        && incoming().durationDays == existing().durationDays
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && existing().status == 'unused'
+        && incoming().status == 'used'
+        && incoming().usedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'usedAt', 'usedByFingerprint']);
+      allow delete: if false;
+    }
+
+    match /licenseRecords/{recordId} {
+      // Customer trial writes are write-only; reading, listing, and managing statuses are developer-admin only
+      allow get: if isValidId(recordId) && isDeveloperAdmin();
+      allow list: if isDeveloperAdmin();
+      allow create: if isValidId(recordId) && isValidLicenseRecord(incoming())
+        && incoming().status == 'trial'
+        && !('subscriptionEndsAt' in incoming())
+        && !('activatedAt' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(recordId) && isDeveloperAdmin() && isValidLicenseRecord(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['trialEndsAt', 'activatedAt', 'subscriptionEndsAt', 'activationCode', 'status', 'updatedAt']);
+      allow delete: if false;
+    }
   }
 }

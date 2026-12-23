@@ -17,6 +17,7 @@ export const db = initializeFirestore(
     localCache: persistentLocalCache({
       tabManager: persistentMultipleTabManager(),
     }),
+    experimentalAutoDetectLongPolling: true,
   },
   firebaseConfig.firestoreDatabaseId
 );
@@ -78,11 +79,28 @@ export function handleFirestoreError(
 }
 
 export async function testConnection(): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    const message = error instanceof Error ? error.message : String(error);
+
+    if (code === 'permission-denied') {
+      // Reaching Firestore security rules confirms the backend and config are live.
+      return;
     }
+
+    if (code === 'unavailable' || message.includes('the client is offline')) {
+      console.warn('Firestore backend temporarily unreachable; continuing with local cache.');
+      return;
+    }
+
+    console.error('Please check your Firebase configuration.', message);
   }
 }

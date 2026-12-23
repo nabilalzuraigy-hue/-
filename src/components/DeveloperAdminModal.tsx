@@ -4,12 +4,14 @@ import {
   Copy,
   KeyRound,
   Lock,
+  LogIn,
   MessageCircle,
   RefreshCw,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import {
+  AdminBackendMode,
   AdminIssuedCode,
   AdminLicenseRecord,
   adminUpdateLicense,
@@ -18,6 +20,8 @@ import {
   getAdminStatus,
   listAdminLicenses,
   loginAdmin,
+  signInDeveloperAdminWithGoogle,
+  signOutDeveloperAdmin,
 } from '../services/licenseClient';
 
 interface Props {
@@ -33,11 +37,11 @@ export const DeveloperAdminModal: React.FC<Props> = ({
   onRefreshAppLicense,
   onClose,
 }) => {
+  const [backendMode, setBackendMode] = useState<AdminBackendMode>('firebase-free');
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [adminWhatsapp, setAdminWhatsapp] = useState('773143897');
   const [passcode, setPasscode] = useState('');
   const [authError, setAuthError] = useState('');
-  const [statusError, setStatusError] = useState('');
   const [checkingStatus, setCheckingStatus] = useState(true);
   const [loading, setLoading] = useState(false);
 
@@ -54,24 +58,28 @@ export const DeveloperAdminModal: React.FC<Props> = ({
 
   const loadStatusAndData = async (tok: string | null) => {
     setCheckingStatus(true);
-    setStatusError('');
+    setAuthError('');
     try {
       const st = await getAdminStatus(tok || undefined);
+      setBackendMode(st.mode);
       setConfigured(st.configured);
       setAdminWhatsapp(st.adminWhatsapp || '773143897');
+
+      if (st.mode === 'firebase-free' && st.authenticated && !tok) {
+        onSetAdminToken('firebase-admin-session');
+        return;
+      }
+
       if (tok && st.authenticated) {
-        const list = await listAdminLicenses(tok);
+        const list = await listAdminLicenses(tok, st.mode);
         setRecords(list.records);
         setIssuedCodes(list.issuedCodes);
       } else if (tok && !st.authenticated) {
         onSetAdminToken(null);
       }
     } catch (err) {
-      setConfigured(null);
-      setStatusError(
-        err instanceof Error
-          ? err.message
-          : 'تعذر الاتصال بخادم الأدمن المطور، تأكد من تشغيل وربط الخادم (Cloud Run)'
+      setAuthError(
+        err instanceof Error ? err.message : 'تعذر تحميل بيانات لوحة الأدمن حالياً'
       );
     } finally {
       setCheckingStatus(false);
@@ -82,6 +90,30 @@ export const DeveloperAdminModal: React.FC<Props> = ({
     void loadStatusAndData(adminToken);
   }, [adminToken]);
 
+  const handleGoogleAdminSignIn = async () => {
+    setAuthError('');
+    setLoading(true);
+    try {
+      const tok = await signInDeveloperAdminWithGoogle();
+      onSetAdminToken(tok);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'تعذر تسجيل الدخول بحساب Google المطور'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLockPanel = async () => {
+    if (backendMode === 'firebase-free') {
+      await signOutDeveloperAdmin();
+    }
+    onSetAdminToken(null);
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -91,16 +123,10 @@ export const DeveloperAdminModal: React.FC<Props> = ({
     }
     setLoading(true);
     try {
-      let isConfigured = configured;
-      if (isConfigured === null) {
-        const st = await getAdminStatus();
-        isConfigured = st.configured;
-        setConfigured(st.configured);
-        setStatusError('');
-      }
-      const token = isConfigured
-        ? await loginAdmin(passcode)
-        : await claimAdminPasscode(passcode);
+      const token =
+        configured === false
+          ? await claimAdminPasscode(passcode)
+          : await loginAdmin(passcode);
       onSetAdminToken(token);
       setPasscode('');
     } catch (err) {
@@ -116,7 +142,13 @@ export const DeveloperAdminModal: React.FC<Props> = ({
     setAuthError('');
     setLoading(true);
     try {
-      const res = await generateAnnualCode(adminToken, targetPhone.trim(), durationDays, note);
+      const res = await generateAnnualCode(
+        adminToken,
+        targetPhone.trim(),
+        durationDays,
+        note,
+        backendMode
+      );
       setGeneratedCode({ code: res.code, phone: res.normalizedPhone });
       setCopied(false);
       await loadStatusAndData(adminToken);
@@ -140,7 +172,7 @@ export const DeveloperAdminModal: React.FC<Props> = ({
 
   const handleAction = async (recordId: string, action: 'expire_now' | 'grant_year') => {
     if (!adminToken) return;
-    await adminUpdateLicense(adminToken, recordId, action);
+    await adminUpdateLicense(adminToken, recordId, action, backendMode);
     await loadStatusAndData(adminToken);
     await onRefreshAppLicense();
   };
@@ -163,7 +195,9 @@ export const DeveloperAdminModal: React.FC<Props> = ({
                 لوحة الأدمن المطور — دكتور هايس
               </h2>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                توليد أكواد التفعيل السنوية عبر الملح السري المرتبط برقم الأدمن{' '}
+                {backendMode === 'firebase-free'
+                  ? 'وضع الخطة المجانية (Firestore + حساب Google المطور — بدون خادم مدفوع) · رقم الأدمن '
+                  : 'توليد أكواد التفعيل السنوية المرتبطة برقم الأدمن '}
                 <span className="font-mono-tech text-amber-300">{adminWhatsapp}</span>
               </p>
             </div>
@@ -178,64 +212,82 @@ export const DeveloperAdminModal: React.FC<Props> = ({
         </div>
 
         {!adminToken ? (
-          <form onSubmit={handleAuthSubmit} className="space-y-4 max-w-md mx-auto py-4">
-            <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
-              <Lock className="w-4 h-4" />
-              <span>
-                {configured === false
-                  ? 'تعيين كلمة مرور الأدمن المطور لأول مرة'
-                  : 'أدخل كلمة مرور الأدمن المطور للدخول'}
-              </span>
-            </div>
+          backendMode === 'firebase-free' ? (
+            <div className="space-y-4 max-w-md mx-auto py-4 text-center">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-400 mx-auto">
+                <Lock className="w-7 h-7" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-base font-extrabold text-slate-100">
+                  دخول الأدمن المطور (الخطة المجانية)
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  سجّل الدخول بحساب Google المطور لإصدار أكواد التفعيل السنوية وإدارة الورش المسجلة مباشرة من قاعدة البيانات المجانية دون الحاجة لخادم Cloud Run مدفوع.
+                </p>
+              </div>
 
-            <input
-              type="password"
-              required
-              dir="ltr"
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              placeholder="كلمة مرور الأدمن..."
-              className="w-full bg-[#0B0F14] border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono-tech text-slate-100 focus:border-amber-500 focus:outline-none"
-            />
-
-            {statusError && (
-              <div className="p-3.5 bg-amber-500/10 border border-amber-500/40 rounded-xl space-y-2.5 text-xs leading-relaxed text-amber-200">
-                <div className="font-bold">{statusError}</div>
-                <div className="text-slate-300">
-                  السبب: هذه الاستضافة (hiace-doctor.web.app) غير مرتبطة حالياً بخادم API يعمل (Cloud Run)، لذلك لا يصل طلب التحقق للخادم. تأكد من نجاح نشر خدمة <span className="font-mono-tech text-amber-300">hiace-doctor-api</span> أو ضبط المتغير <span className="font-mono-tech text-amber-300">VITE_API_BASE_URL</span> ثم أعد البناء.
+              {authError && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/40 rounded-xl text-xs font-bold text-rose-300 text-right">
+                  {authError}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void loadStatusAndData(adminToken)}
-                  disabled={checkingStatus}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 bg-slate-800 border border-slate-600 text-slate-100 font-bold rounded-lg hover:bg-slate-700 cursor-pointer disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${checkingStatus ? 'animate-spin' : ''}`} />
-                  إعادة فحص الاتصال بالخادم
-                </button>
-              </div>
-            )}
+              )}
 
-            {authError && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/40 rounded-lg text-xs font-bold text-rose-300">
-                {authError}
+              <button
+                type="button"
+                onClick={() => void handleGoogleAdminSignIn()}
+                disabled={loading || checkingStatus}
+                className="w-full min-h-[50px] flex items-center justify-center gap-2 bg-amber-500 text-slate-950 font-extrabold rounded-xl hover:bg-amber-400 cursor-pointer disabled:opacity-50"
+              >
+                <LogIn className="w-5 h-5" />
+                {loading
+                  ? 'جاري تسجيل الدخول...'
+                  : checkingStatus
+                  ? 'جاري الفحص...'
+                  : 'تسجيل دخول الأدمن بحساب Google'}
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleAuthSubmit} className="space-y-4 max-w-md mx-auto py-4">
+              <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
+                <Lock className="w-4 h-4" />
+                <span>
+                  {configured === false
+                    ? 'تعيين كلمة مرور الأدمن المطور لأول مرة'
+                    : 'أدخل كلمة مرور الأدمن المطور للدخول'}
+                </span>
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={loading || checkingStatus}
-              className="w-full min-h-[48px] bg-amber-500 text-slate-950 font-extrabold rounded-xl hover:bg-amber-400 cursor-pointer disabled:opacity-50"
-            >
-              {loading
-                ? 'جاري التحقق...'
-                : checkingStatus
-                ? 'جاري فحص الخادم...'
-                : configured === false
-                ? 'حفظ كلمة المرور والدخول'
-                : 'دخول لوحة الأدمن'}
-            </button>
-          </form>
+              <input
+                type="password"
+                required
+                dir="ltr"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="كلمة مرور الأدمن..."
+                className="w-full bg-[#0B0F14] border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono-tech text-slate-100 focus:border-amber-500 focus:outline-none"
+              />
+
+              {authError && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/40 rounded-lg text-xs font-bold text-rose-300">
+                  {authError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || checkingStatus}
+                className="w-full min-h-[48px] bg-amber-500 text-slate-950 font-extrabold rounded-xl hover:bg-amber-400 cursor-pointer disabled:opacity-50"
+              >
+                {loading
+                  ? 'جاري التحقق...'
+                  : checkingStatus
+                  ? 'جاري فحص الخادم...'
+                  : configured === false
+                  ? 'حفظ كلمة المرور والدخول'
+                  : 'دخول لوحة الأدمن'}
+              </button>
+            </form>
+          )
         ) : (
           <div className="space-y-6">
             {/* Code Generator Box */}
@@ -247,7 +299,7 @@ export const DeveloperAdminModal: React.FC<Props> = ({
                 </h3>
                 <button
                   type="button"
-                  onClick={() => onSetAdminToken(null)}
+                  onClick={() => void handleLockPanel()}
                   className="text-xs text-slate-400 hover:text-rose-300 cursor-pointer"
                 >
                   قفل اللوحة
