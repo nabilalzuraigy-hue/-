@@ -56,7 +56,7 @@ export async function askAiDifficultDiagnosis(req: AiDiagnoseRequest): Promise<A
 
     const isJson = response.headers.get('content-type')?.includes('application/json');
     if (!isJson) {
-      throw new Error('التحليل بالذكاء غير متوفر في الخطة المجانية (يحتاج خادماً خلفياً). استخدم التشخيص اليدوي الكامل المتاح مجاناً.');
+      throw new Error('استخدم التشخيص اليدوي.');
     }
 
     if (!response.ok) {

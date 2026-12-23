@@ -547,7 +547,7 @@ export async function claimAdminPasscode(passcode: string): Promise<string> {
     body: JSON.stringify({ passcode }),
   });
   if (!isJsonResponse(res)) {
-    throw new Error('الخادم الخلفي غير مفعل في الخطة المجانية، استخدم دخول Google المطور');
+    throw new Error('استخدم تسجيل الدخول بحساب Google المطور');
   }
   const data = await res.json();
   if (!res.ok) throw new Error(data.messageAr || 'تعذر تعيين كلمة المرور');
@@ -561,7 +561,7 @@ export async function loginAdmin(passcode: string): Promise<string> {
     body: JSON.stringify({ passcode }),
   });
   if (!isJsonResponse(res)) {
-    throw new Error('الخادم الخلفي غير مفعل في الخطة المجانية، استخدم دخول Google المطور');
+    throw new Error('استخدم تسجيل الدخول بحساب Google المطور');
   }
   const data = await res.json();
   if (!res.ok) throw new Error(data.messageAr || 'كلمة مرور الأدمن غير صحيحة');

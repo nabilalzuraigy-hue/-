@@ -196,7 +196,7 @@ export const DeveloperAdminModal: React.FC<Props> = ({
               </h2>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                 {backendMode === 'firebase-free'
-                  ? 'وضع الخطة المجانية (Firestore + حساب Google المطور — بدون خادم مدفوع) · رقم الأدمن '
+                  ? 'إدارة أكواد التفعيل السنوية والورش المسجلة · رقم الأدمن '
                   : 'توليد أكواد التفعيل السنوية المرتبطة برقم الأدمن '}
                 <span className="font-mono-tech text-amber-300">{adminWhatsapp}</span>
               </p>
@@ -219,10 +219,10 @@ export const DeveloperAdminModal: React.FC<Props> = ({
               </div>
               <div className="space-y-1.5">
                 <h3 className="text-base font-extrabold text-slate-100">
-                  دخول الأدمن المطور (الخطة المجانية)
+                  دخول الأدمن المطور
                 </h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  سجّل الدخول بحساب Google المطور لإصدار أكواد التفعيل السنوية وإدارة الورش المسجلة مباشرة من قاعدة البيانات المجانية دون الحاجة لخادم Cloud Run مدفوع.
+                  سجّل الدخول بحساب Google المطور لإصدار أكواد التفعيل السنوية وإدارة الورش المسجلة.
                 </p>
               </div>
 
