@@ -5,11 +5,19 @@ on:
 
 jobs:
   deploy_api:
-    if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Verify Service Account Secret
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR secret in GitHub repository settings."
+            exit 1
+          fi
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
