@@ -192,12 +192,12 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     titleAr: 'تقطيع عشوائي في محرك هيلوكس البترول',
     descriptionAr: 'عدم انتظام الاحتراق في عدة بساتم مما يسبب رجفة واضحة في المحرك.',
     possibleCausesAr: [
-      'تآكل البواجي أو ضعف الكويلات',
+      'تآكل البلاكات أو ضعف الكويلات',
       'ضعف ضغط طرمبة البترول أو اتساخ الفلتر',
       'تنسيم في الثلاجة'
     ],
     severity: 'خطير',
-    recommendedActionAr: 'افحص البواجي والكويلات وضغط البترول.',
+    recommendedActionAr: 'افحص البلاكات والكويلات وضغط البترول.',
     verificationStatus: 'مؤكد',
     partId: 'spark_plugs'
   },
@@ -390,12 +390,12 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     titleAr: 'تقطيع عشوائي في البساتم (كورولا)',
     descriptionAr: 'المحرك يرج ويتقطع أثناء الوقوف أو التسارع.',
     possibleCausesAr: [
-      'تلف البواجي أو الكويلات (مشهورة الكويلات في الكورولا)',
+      'تلف البلاكات أو الكويلات (مشهورة الكويلات في الكورولا)',
       'تنسيم هواء من الثلاجة أو ضعف طرمبة البترول',
       'اتساخ البخاخات'
     ],
     severity: 'خطير',
-    recommendedActionAr: 'افحص البواجي والكويلات ونظف البوابة والبخاخات.',
+    recommendedActionAr: 'افحص البلاكات والكويلات ونظف البوابة والبخاخات.',
     verificationStatus: 'مؤكد',
     partId: 'spark_plugs'
   },
@@ -412,7 +412,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     titleAr: 'تقطيع في البستم رقم 1 (كورولا 2ZR)',
     descriptionAr: 'عدم انتظام الشرارة أو الحقن في البستم الأول.',
     possibleCausesAr: [
-      'عطل كويل أو بوجي رقم 1',
+      'عطل كويل أو بلاك رقم 1',
       'ضعف في فيش الكويل أو بخاخ رقم 1',
       'تهريب ماء بسيط للبستم في الموديلات القديمة'
     ],
@@ -654,12 +654,12 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     titleAr: 'تقطيع عشوائي في لاندكروزر V8 بترول',
     descriptionAr: 'تفتفة في أكثر من بستم تضعف عزم المحرك الـ 8 سلندر.',
     possibleCausesAr: [
-      'بواجي منتهية أو كويلات ضعيفة',
+      'بلاكات منتهية أو كويلات ضعيفة',
       'ضعف طرمبة البترول أو اتساخ الفلتر',
       'تنسيم هواء في الثلاجة'
     ],
     severity: 'خطير',
-    recommendedActionAr: 'افحص البواجي والكويلات وضغط طرمبة البترول.',
+    recommendedActionAr: 'افحص البلاكات والكويلات وضغط طرمبة البترول.',
     verificationStatus: 'مؤكد',
     partId: 'spark_plugs'
   },
@@ -831,12 +831,12 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     titleAr: 'تقطيع عشوائي في محرك كيا GDI',
     descriptionAr: 'المحرك يرج ويتقطع عند الدعسة أو الوقوف.',
     possibleCausesAr: [
-      'تآكل البواجي (محركات GDI حساسة جداً لنوع البواجي)',
+      'تآكل البلاكات (محركات GDI حساسة جداً لنوع البلاكات)',
       'تلف أحد الكويلات أو تهريب شرارة',
       'تراكم كربون على صبابات السحب أو ضعف بخاخات GDI'
     ],
     severity: 'خطير',
-    recommendedActionAr: 'افحص البواجي والكويلات وضغط البترول.',
+    recommendedActionAr: 'افحص البلاكات والكويلات وضغط البترول.',
     verificationStatus: 'مؤكد',
     partId: 'spark_plugs'
   },
@@ -853,12 +853,12 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     titleAr: 'تقطيع في البستم رقم 1 (كيا)',
     descriptionAr: 'البستم الأول لا يحرق مضبوط في محرك كيا.',
     possibleCausesAr: [
-      'كويل أو بوجي رقم 1 خربان',
+      'كويل أو بلاك رقم 1 خربان',
       'بخاخ GDI رقم 1 مسدود أو يقطر',
       'ضعف كبس البستم رقم 1'
     ],
     severity: 'متوسط',
-    recommendedActionAr: 'بدل الكويل والبوجي مع بستم ثاني للتأكد.',
+    recommendedActionAr: 'بدل الكويل والبلاك مع بستم ثاني للتأكد.',
     verificationStatus: 'مؤكد',
     partId: 'ignition_coils'
   },
@@ -1052,12 +1052,12 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     titleAr: 'تقطيع عشوائي في محرك هيونداي GDI',
     descriptionAr: 'تقطيع ورجة في عدة بساتم في محرك الهيواندي.',
     possibleCausesAr: [
-      'بواجي تعبانة أو كويلات ضعيفة',
+      'بلاكات تعبانة أو كويلات ضعيفة',
       'ضعف ضغط البترول أو اتساخ البخاخات',
       'تراكم كربون على بلوف السحب في GDI'
     ],
     severity: 'خطير',
-    recommendedActionAr: 'افحص البواجي والكويلات وضغط الوقود.',
+    recommendedActionAr: 'افحص البلاكات والكويلات وضغط الوقود.',
     verificationStatus: 'مؤكد',
     partId: 'spark_plugs'
   },
@@ -1074,7 +1074,7 @@ export const OTHER_VEHICLES_DTC_DATABASE: DtcEntry[] = [
     titleAr: 'تقطيع في البستم رقم 2 (هيونداي)',
     descriptionAr: 'عدم انتظام الاحتراق في البستم الثاني.',
     possibleCausesAr: [
-      'تلف كويل أو بوجي رقم 2',
+      'تلف كويل أو بلاك رقم 2',
       'ضعف بخاخ رقم 2 أو فيشه',
       'تآكل سلك الكويل'
     ],

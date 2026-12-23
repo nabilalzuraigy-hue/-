@@ -232,14 +232,14 @@ export const HIACE_PARTS_IMAGES: HiacePartImage[] = [
   },
   {
     id: 'spark_plugs',
-    nameAr: 'البواجي (شمعات الاحتراق)',
-    functionSummaryAr: 'البواجي: هي اللي تولع البترول في المحرك، إذا خربت السيارة تتقطع.',
+    nameAr: 'البلاكات (شمعات الاحتراق)',
+    functionSummaryAr: 'البلاكات: هي اللي تولع البترول في المحرك، إذا خربت السيارة تتقطع.',
     symptomsAr: 'إذا خربت أو انتهى عمرها: تفتفة وتقطيع في المشي، ضعف سحب، وصعوبة تشغيل.',
     locationCaptionAr: 'هنا مكانها في باصك، داخل رأس المحرك البترول 2TR-FE تحت الكويلات مباشرة.',
     isIllustrative: true,
     disclaimerAr: 'صورة توضيحية، وليست صورة حقيقية لنفس الموديل، حتى لا نضلل الزبون',
     healthyImage: makePartSvg({
-      title: 'بوجي سليم شرارة نظيفة',
+      title: 'بلاك سليم شرارة نظيفة',
       badge: 'سليم',
       accent: '#10B981',
       bg: '#0C1814',
@@ -250,7 +250,7 @@ export const HIACE_PARTS_IMAGES: HiacePartImage[] = [
               <path d="M180 140 L180 148 L188 148" stroke="#10B981" stroke-width="3" fill="none"/>`
     }),
     faultyImage: makePartSvg({
-      title: 'بوجي محروق ومكربن بالزيت',
+      title: 'بلاك محروق ومكربن بالزيت',
       badge: 'محروق',
       accent: '#EF4444',
       bg: '#1A0F12',
@@ -261,7 +261,7 @@ export const HIACE_PARTS_IMAGES: HiacePartImage[] = [
               <circle cx="180" cy="144" r="9" fill="#EF4444" fill-opacity="0.45"/>`
     }),
     locationImage: makeEngineLocationSvg({
-      partName: 'البواجي',
+      partName: 'البلاكات',
       cx: 178,
       cy: 92,
       zoneLabel: 'رأس المحرك البترول تحت الكويلات'
@@ -272,9 +272,9 @@ export const HIACE_PARTS_IMAGES: HiacePartImage[] = [
   {
     id: 'ignition_coils',
     nameAr: 'الكويلات',
-    functionSummaryAr: 'تضخم كهرباء البطارية وتعطيها للبواجي عشان تطلع الشرارة القوية في محرك البترول.',
+    functionSummaryAr: 'تضخم كهرباء البطارية وتعطيها للبلاكات عشان تطلع الشرارة القوية في محرك البترول.',
     symptomsAr: 'إذا تعطل كويل: بستم واحد يتوقف، الباص يرج بقوة وتطلع ريحة بترول غير محروق.',
-    locationCaptionAr: 'هنا مكانها في باصك، راكبة فوق البواجي مباشرة أعلى غطاء البلوف.',
+    locationCaptionAr: 'هنا مكانها في باصك، راكبة فوق البلاكات مباشرة أعلى غطاء البلوف.',
     isIllustrative: true,
     disclaimerAr: 'صورة توضيحية، وليست صورة حقيقية لنفس الموديل، حتى لا نضلل الزبون',
     healthyImage: makePartSvg({
