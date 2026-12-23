@@ -19,7 +19,6 @@ import { InjectorProgrammingScreen } from './components/InjectorProgrammingScree
 import { DpfScreen } from './components/DpfScreen';
 import { BusesAndReportsScreen } from './components/BusesAndReportsScreen';
 import { PartsGuideScreen } from './components/PartsGuideScreen';
-import { WhatToBuyScreen } from './components/WhatToBuyScreen';
 import { SettingsAndVerificationScreen } from './components/SettingsAndVerificationScreen';
 import { AdapterModal } from './components/AdapterModal';
 import { PrintReportData, PrintReportModal } from './components/PrintReportModal';
@@ -340,7 +339,6 @@ export default function App() {
               { id: 'diagnostics', label: 'فحص الأعطال' },
               { id: 'buses', label: 'السيارات والباصات' },
               { id: 'parts', label: 'قطع سيارتك' },
-              { id: 'buy', label: 'ايش أشتري؟' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -569,8 +567,6 @@ export default function App() {
           />
         )}
 
-        {screen === 'buy' && <WhatToBuyScreen />}
-
         {screen === 'settings' && (
           <SettingsAndVerificationScreen
             workshopName={snapshot.profile.workshopName}
@@ -594,13 +590,12 @@ export default function App() {
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0B0F14]/95 backdrop-blur-md border-t border-slate-800 grid grid-cols-5 h-16">
+      <nav className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0B0F14]/95 backdrop-blur-md border-t border-slate-800 grid grid-cols-4 h-16">
         {[
           { id: 'home', label: 'الرئيسية' },
           { id: 'diagnostics', label: 'الفحص' },
           { id: 'live', label: 'البيانات' },
           { id: 'buses', label: 'السيارات' },
-          { id: 'buy', label: 'القطع' },
         ].map((item) => (
           <button
             key={item.id}

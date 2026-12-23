@@ -545,7 +545,7 @@ export class Elm327Adapter implements IObdAdapter {
     return {
       ok: false,
       errorCode: 'UNSUPPORTED_ADAPTER',
-      messageAr: 'هذه القطعة تقرأ فقط، لبرمجة البخاخ ركب قطعة ThinkDiag',
+      messageAr: 'هذه القطعة تقرأ فقط، برمجة البخاخ تحتاج برمجة',
     };
   }
 
@@ -553,7 +553,7 @@ export class Elm327Adapter implements IObdAdapter {
     return {
       ok: false,
       errorCode: 'UNSUPPORTED_ADAPTER',
-      messageAr: 'هذه القطعة تقرأ فقط، لتعليم البخاخات ركب قطعة ThinkDiag',
+      messageAr: 'هذه القطعة تقرأ فقط، تعليم البخاخات يحتاج برمجة',
     };
   }
 
@@ -561,22 +561,22 @@ export class Elm327Adapter implements IObdAdapter {
     return {
       ok: false,
       errorCode: 'UNSUPPORTED_ADAPTER',
-      messageAr: 'هذه القطعة تقرأ فقط، لتنظيف دبة الشكمان ركب قطعة ThinkDiag',
+      messageAr: 'هذه القطعة تقرأ فقط، تنظيف دبة الشكمان يحتاج برمجة',
     };
   }
 }
 
 /**
- * 3. J2534Adapter via WebUSB for ThinkDiag / Programming Adapter (FTDI / CH340 / CP2102)
+ * 3. J2534Adapter via WebUSB for Programming Adapter (FTDI / CH340 / CP2102)
  */
 export class J2534Adapter implements IObdAdapter {
   readonly type: AdapterType = 'j2534';
   readonly canProgram = true;
-  readonly capabilityLabelAr = 'ThinkDiag للقراءة والبرمجة';
+  readonly capabilityLabelAr = 'قراءة وبرمجة';
 
   private usbDevice: any = null;
   private connected = false;
-  private deviceName = 'ThinkDiag (USB)';
+  private deviceName = 'قطعة برمجة (USB)';
 
   constructor(existingUsbDevice?: any) {
     if (existingUsbDevice) {
@@ -587,7 +587,7 @@ export class J2534Adapter implements IObdAdapter {
   attachUsbDevice(usbDevice: any): void {
     this.usbDevice = usbDevice;
     const vendorMatch = SUPPORTED_USB_CHIP_VENDORS.find((v) => v.vendorId === usbDevice?.vendorId);
-    this.deviceName = usbDevice?.productName?.trim() || vendorMatch?.name || 'ThinkDiag USB';
+    this.deviceName = usbDevice?.productName?.trim() || vendorMatch?.name || 'قطعة برمجة USB';
   }
 
   getDeviceName(): string {
@@ -645,9 +645,9 @@ export class J2534Adapter implements IObdAdapter {
 
   async clearDTCs(): Promise<OperationResult> {
     if (!this.isConnected()) {
-      return { ok: false, errorCode: 'CONNECTION_LOST', messageAr: 'انقطع الاتصال بقطعة ThinkDiag' };
+      return { ok: false, errorCode: 'CONNECTION_LOST', messageAr: 'انقطع الاتصال بقطعة البرمجة' };
     }
-    return { ok: true, messageAr: 'تم إرسال أمر المسح عبر ThinkDiag' };
+    return { ok: true, messageAr: 'تم إرسال أمر المسح بنجاح' };
   }
 
   async getLiveData(): Promise<LiveData> {
@@ -667,7 +667,7 @@ export class J2534Adapter implements IObdAdapter {
 
   async programInjector(cylinder: 1 | 2 | 3 | 4, code: string): Promise<OperationResult> {
     if (!this.isConnected()) {
-      return { ok: false, errorCode: 'CONNECTION_LOST', messageAr: 'انقطع الاتصال بقطعة ThinkDiag' };
+      return { ok: false, errorCode: 'CONNECTION_LOST', messageAr: 'انقطع الاتصال بقطعة البرمجة' };
     }
     if (!isValidInjectorCode30(code)) {
       return { ok: false, errorCode: 'CONDITIONS_NOT_MET', messageAr: 'كود البخاخ يجب أن يكون 30 حرف ورقم بالضبط' };
@@ -689,7 +689,7 @@ export class J2534Adapter implements IObdAdapter {
 
   async startPilotLearning(): Promise<OperationResult> {
     if (!this.isConnected()) {
-      return { ok: false, errorCode: 'CONNECTION_LOST', messageAr: 'انقطع الاتصال بقطعة ThinkDiag' };
+      return { ok: false, errorCode: 'CONNECTION_LOST', messageAr: 'انقطع الاتصال بقطعة البرمجة' };
     }
     // أمر البرمجة الحقيقي يجب جلبه من برنامج Techstream الأصلي واختباره على باص تجريبي قبل الاستخدام مع زبون
     if (!TECHSTREAM_COMMANDS_VERIFIED) {
@@ -704,7 +704,7 @@ export class J2534Adapter implements IObdAdapter {
 
   async startDpfRegeneration(): Promise<OperationResult> {
     if (!this.isConnected()) {
-      return { ok: false, errorCode: 'CONNECTION_LOST', messageAr: 'انقطع الاتصال بقطعة ThinkDiag' };
+      return { ok: false, errorCode: 'CONNECTION_LOST', messageAr: 'انقطع الاتصال بقطعة البرمجة' };
     }
     // أمر البرمجة الحقيقي يجب جلبه من برنامج Techstream الأصلي واختباره على باص تجريبي قبل الاستخدام مع زبون
     if (!TECHSTREAM_COMMANDS_VERIFIED) {

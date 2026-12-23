@@ -53,7 +53,7 @@ const buildSteps = (confirmedCount: number, totalCount: number, unconfirmedCount
       'شغّل المفتاح بدون تشغيل المحرك، واشبك القطعة المناسبة لقراءة الأعطال والبيانات الحية أو برمجة البخاخات وتنظيف دبة الشكمان المقفلة.',
     tips: [
       'ELM327 لقراءة الأعطال والقراءة الحية ومسح الأعطال بأمان.',
-      'ThinkDiag لبرمجة البخاخات الديزل وتنظيف دبة الشكمان المقفلة.',
+      'برمجة البخاخات الديزل وتنظيف دبة الشكمان المقفلة تحتاج برمجة.',
       'بوابة أمان تحفظ كمبيوتر السيارة أثناء البرمجة والتعديل.',
     ],
   },
@@ -326,7 +326,7 @@ export const UserGuideIntro: React.FC<Props> = ({
                     <div className="text-slate-300 mt-0.5">قراءة حية وفحص الأعطال</div>
                   </div>
                   <div className="bg-[#0B0F14] border border-slate-800 rounded-lg p-3">
-                    <div className="font-extrabold text-emerald-300 text-sm">ThinkDiag</div>
+                    <div className="font-extrabold text-emerald-300 text-sm">البرمجة</div>
                     <div className="text-slate-300 mt-0.5">برمجة البخاخات والدبة</div>
                   </div>
                 </div>

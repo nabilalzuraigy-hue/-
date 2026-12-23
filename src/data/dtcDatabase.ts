@@ -1178,7 +1178,7 @@ const HIACE_RAW_DTC_DATABASE: RawHiaceDtcEntry[] = [
       'خلل في بخاخ الديزل الخامس المسؤول عن تسخين الدبة أو ضعف البخاخات'
     ],
     severity: 'خطير',
-    recommendedActionAr: 'افحص ليات حساس فرق الضغط، وإذا البخاخات سليمة اعمل تنظيف لدبة الشكمان بجهاز ThinkDiag.',
+    recommendedActionAr: 'افحص ليات حساس فرق الضغط، وإذا البخاخات سليمة اعمل تنظيف لدبة الشكمان عبر البرمجة.',
     verificationStatus: 'مؤكد',
     partId: 'dpf_filter'
   },

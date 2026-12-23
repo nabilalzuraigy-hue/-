@@ -119,7 +119,7 @@ export const DpfScreen: React.FC<Props> = ({
           {isElmReadOnly && (
             <div className="p-4 bg-rose-600/15 border border-rose-500/50 rounded-xl flex items-center gap-3 text-rose-200 font-bold">
               <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
-              <span>هذه القطعة تقرأ فقط، لتنظيف دبة الشكمان ركب قطعة ThinkDiag.</span>
+              <span>هذه القطعة تقرأ فقط، تنظيف دبة الشكمان يحتاج برمجة.</span>
             </div>
           )}
 
