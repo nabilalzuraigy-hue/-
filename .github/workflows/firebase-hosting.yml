@@ -54,6 +54,7 @@ jobs:
           LICENSE_SALT_VAL: ${{ secrets.LICENSE_SECRET_SALT }}
         run: |
           ENV_FILE="${{ runner.temp }}/cloudrun-env.json"
+          trap 'rm -f "$ENV_FILE"' EXIT
           node -e '
             const fs = require("fs");
             const payload = {
@@ -72,7 +73,6 @@ jobs:
             --port 3000 \
             --allow-unauthenticated \
             --env-vars-file "$ENV_FILE"
-          rm -f "$ENV_FILE"
 
       - name: Surface Backend Deploy Warning if Failed
         if: steps.check_sa.outputs.has_sa == 'true' && steps.deploy_api.outcome == 'failure'
@@ -140,11 +140,9 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIACE_DOCTOR }}
         run: |
           SA_FILE="${{ runner.temp }}/firebase-sa.json"
+          trap 'rm -f "$SA_FILE"' EXIT
           printf '%s' "$FIREBASE_SA" > "$SA_FILE"
           GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools deploy --only firestore:rules --project hiace-doctor --non-interactive
-          STATUS=$?
-          rm -f "$SA_FILE"
-          exit $STATUS
 
       - name: Note Firestore Rules Permission Warning
         if: steps.deploy_rules.outcome == 'failure'
