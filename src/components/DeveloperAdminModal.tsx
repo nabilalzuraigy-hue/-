@@ -37,6 +37,8 @@ export const DeveloperAdminModal: React.FC<Props> = ({
   const [adminWhatsapp, setAdminWhatsapp] = useState('773143897');
   const [passcode, setPasscode] = useState('');
   const [authError, setAuthError] = useState('');
+  const [statusError, setStatusError] = useState('');
+  const [checkingStatus, setCheckingStatus] = useState(true);
   const [loading, setLoading] = useState(false);
 
   // Code Generator
@@ -51,6 +53,8 @@ export const DeveloperAdminModal: React.FC<Props> = ({
   const [issuedCodes, setIssuedCodes] = useState<AdminIssuedCode[]>([]);
 
   const loadStatusAndData = async (tok: string | null) => {
+    setCheckingStatus(true);
+    setStatusError('');
     try {
       const st = await getAdminStatus(tok || undefined);
       setConfigured(st.configured);
@@ -62,8 +66,15 @@ export const DeveloperAdminModal: React.FC<Props> = ({
       } else if (tok && !st.authenticated) {
         onSetAdminToken(null);
       }
-    } catch {
-      // ignore transient error
+    } catch (err) {
+      setConfigured(null);
+      setStatusError(
+        err instanceof Error
+          ? err.message
+          : 'تعذر الاتصال بخادم الأدمن المطور، تأكد من تشغيل وربط الخادم (Cloud Run)'
+      );
+    } finally {
+      setCheckingStatus(false);
     }
   };
 
@@ -74,9 +85,20 @@ export const DeveloperAdminModal: React.FC<Props> = ({
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    if (!passcode.trim()) {
+      setAuthError('أدخل كلمة مرور الأدمن أولاً');
+      return;
+    }
     setLoading(true);
     try {
-      const token = configured
+      let isConfigured = configured;
+      if (isConfigured === null) {
+        const st = await getAdminStatus();
+        isConfigured = st.configured;
+        setConfigured(st.configured);
+        setStatusError('');
+      }
+      const token = isConfigured
         ? await loginAdmin(passcode)
         : await claimAdminPasscode(passcode);
       onSetAdminToken(token);
@@ -133,12 +155,14 @@ export const DeveloperAdminModal: React.FC<Props> = ({
         dir="rtl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-amber-400" />
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-100">لوحة الأدمن المطور — دكتور هايس</h2>
-              <p className="text-xs text-slate-400">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <ShieldCheck className="w-6 h-6 text-amber-400 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-100 leading-snug">
+                لوحة الأدمن المطور — دكتور هايس
+              </h2>
+              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                 توليد أكواد التفعيل السنوية عبر الملح السري المرتبط برقم الأدمن{' '}
                 <span className="font-mono-tech text-amber-300">{adminWhatsapp}</span>
               </p>
@@ -146,7 +170,7 @@ export const DeveloperAdminModal: React.FC<Props> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-2 bg-slate-800 rounded-lg text-slate-300 hover:bg-slate-700 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center bg-slate-800 rounded-lg text-slate-300 hover:bg-slate-700 cursor-pointer"
             aria-label="إغلاق"
           >
             <X className="w-5 h-5" />
@@ -174,6 +198,24 @@ export const DeveloperAdminModal: React.FC<Props> = ({
               className="w-full bg-[#0B0F14] border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono-tech text-slate-100 focus:border-amber-500 focus:outline-none"
             />
 
+            {statusError && (
+              <div className="p-3.5 bg-amber-500/10 border border-amber-500/40 rounded-xl space-y-2.5 text-xs leading-relaxed text-amber-200">
+                <div className="font-bold">{statusError}</div>
+                <div className="text-slate-300">
+                  السبب: هذه الاستضافة (hiace-doctor.web.app) غير مرتبطة حالياً بخادم API يعمل (Cloud Run)، لذلك لا يصل طلب التحقق للخادم. تأكد من نجاح نشر خدمة <span className="font-mono-tech text-amber-300">hiace-doctor-api</span> أو ضبط المتغير <span className="font-mono-tech text-amber-300">VITE_API_BASE_URL</span> ثم أعد البناء.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadStatusAndData(adminToken)}
+                  disabled={checkingStatus}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 bg-slate-800 border border-slate-600 text-slate-100 font-bold rounded-lg hover:bg-slate-700 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${checkingStatus ? 'animate-spin' : ''}`} />
+                  إعادة فحص الاتصال بالخادم
+                </button>
+              </div>
+            )}
+
             {authError && (
               <div className="p-3 bg-rose-500/10 border border-rose-500/40 rounded-lg text-xs font-bold text-rose-300">
                 {authError}
@@ -182,11 +224,13 @@ export const DeveloperAdminModal: React.FC<Props> = ({
 
             <button
               type="submit"
-              disabled={loading || configured === null}
+              disabled={loading || checkingStatus}
               className="w-full min-h-[48px] bg-amber-500 text-slate-950 font-extrabold rounded-xl hover:bg-amber-400 cursor-pointer disabled:opacity-50"
             >
               {loading
                 ? 'جاري التحقق...'
+                : checkingStatus
+                ? 'جاري فحص الخادم...'
                 : configured === false
                 ? 'حفظ كلمة المرور والدخول'
                 : 'دخول لوحة الأدمن'}

@@ -322,11 +322,16 @@ export interface AdminIssuedCode {
 }
 
 export async function getAdminStatus(token?: string): Promise<AdminStatusResponse> {
-  const res = await fetch(apiUrl('/api/admin/status'), {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  let res: Response;
+  try {
+    res = await fetch(apiUrl('/api/admin/status'), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new Error('تعذر الوصول إلى خادم الأدمن المطور (Cloud Run / Node)');
+  }
   if (!res.ok || !isJsonResponse(res)) {
-    throw new Error('لوحة الأدمن المطور تتطلب تشغيل الخادم (Cloud Run / Node)');
+    throw new Error('لوحة الأدمن المطور تتطلب ربط خادم API (Cloud Run) بواجهة الموقع');
   }
   return (await res.json()) as AdminStatusResponse;
 }
